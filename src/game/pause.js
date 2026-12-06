@@ -3,7 +3,7 @@
 // the right, printed from the one table in bindings.js. Keyboard (arrows or W / S, Enter or Space, Escape) and mouse
 // both work. In fixed-step test mode it is driven like everything else, through G.input.virtual (tap 'Escape' and so on).
 //
-// How the world stops: the game module skips its whole update while paused (mission, player, people, traffic, police,
+// How the world stops: the game module skips its whole update while paused (player, people, traffic, police,
 // timers, the DOWN and BOOKED sequence), the shared time scale goes to a millionth so every other module's step is
 // effectively zero (an exact zero would divide by zero in modules that turn a step into a speed), and the game clock is
 // held at the instant of pausing. Sound is suspended at the audio context.
@@ -49,7 +49,7 @@ export function makePause(G, world) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const root = document.createElement('div'); root.id = 'pause'; document.body.appendChild(root);
   const canvas = G.renderer?.domElement || document.getElementById('game');
-  const groups = GROUPS.map((g) => `<div class="grp"><div class="lbl">${g}</div>${BINDINGS.filter((b) => b.group === g).map((b) => `<div class="row" data-id="${b.id}"><div class="k">${capsOf(b).map((c) => `<b>${c}</b>`).join('')}${padCapsOf(b).map((c) => `<em class="pad">${c}</em>`).join('')}</div><span>${G.level.brand ? b.label.replace('DOWN or BOOKED','Wasted or Busted').replace('Start the mission','Start Short Position in Times Square') : b.label}</span></div>`).join('')}</div>`).join('');
+  const groups = GROUPS.map((g) => `<div class="grp"><div class="lbl">${g}</div>${BINDINGS.filter((b) => b.group === g).map((b) => `<div class="row" data-id="${b.id}"><div class="k">${capsOf(b).map((c) => `<b>${c}</b>`).join('')}${padCapsOf(b).map((c) => `<em class="pad">${c}</em>`).join('')}</div><span>${G.level.brand ? b.label.replace('DOWN or BOOKED','Wasted or Busted') : b.label}</span></div>`).join('')}</div>`).join('');
   root.innerHTML = `<div class="menu">${G.level.brand
     ? brandImage(G.level.brand)
     : '<div class="lbl">Port Meridian</div>'}<h1>PAUSED</h1><div class="rule"></div><ul></ul>

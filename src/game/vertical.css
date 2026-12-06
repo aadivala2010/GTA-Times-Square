@@ -2,7 +2,7 @@
    Every rule here starts with html.vertical, so landscape is exactly as before.
    For play on a monitor turned on its side, filmed with a phone, so the HUD in play keeps landscape's
    layout: the map bottom left, the prompt top left, the weapon or speed and the wanted stars top right, the street
-   name bottom right, the frame-rate counter top centre, the subtitles and the objective low in the middle.
+   name bottom right and the frame-rate counter top centre.
    It also keeps landscape's size in pixels on the same monitor turned: landscape sizes the HUD from the window's
    short side (vh) and spaces it along the long side (vw), so here every vh length becomes vw and every vw length vh.
    (tools/vertical.mjs measures the map at 1440x2560 against the same map at 2560x1440.) */
@@ -15,13 +15,7 @@ html.vertical #hud.ts-hud #h-hp { height: .72vw; }
 html.vertical #hud.ts-hud #h-heat { top: calc(var(--my) + 4.4vw); }
 html.vertical #hud.ts-hud #h-prompt { top: 4.2vw; }
 html.vertical #hud.ts-hud #h-location { font-size: 3.8vw; }
-/* the middle: in landscape the subtitles and the objective sit low between the map and the street name; a tall window
-   is too narrow for that, so they sit just above the map instead (the map is 15vw plus its health bar, from --my up),
-   allowed nearly the whole width (landscape's widths come from its long side) */
-html.vertical #hud #h-say { max-width: 90vw; }
-html.vertical #hud.ts-hud #h-say { bottom: calc(var(--my) + 18.5vw); max-width: min(90vw, 76em); }
-html.vertical #hud.ts-hud #h-obj { bottom: calc(var(--my) + 25vw); max-width: 90vw; }
-/* a mission's title card: landscape's place, the word a little smaller so a long title stays inside the width */
+/* Keep long banner titles inside a tall viewport. */
 html.vertical #hud #h-banner .t { font-size: 7em; }
 /* the sniper's sight: sized from the width */
 html.vertical #hud #h-scope { background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 43.2vw, rgba(0,0,0,.6) 44vw, #000 45.2vw); }
@@ -29,17 +23,15 @@ html.vertical #hud #h-scope svg { width: 90vw; height: 90vw; margin: -45vw 0 0 -
 /* the weapon wheel: within the width */
 html.vertical #hud #h-wheel { width: 70vw; height: 70vw; }
 
-/* the end screens (down, booked, the mission's result) */
+/* the end screens (down and booked) */
 html.vertical #hud #h-end .well { left: 6vw; }
 html.vertical #hud #h-end .meta { left: 6vw; max-width: 80vw; }
 html.vertical #hud #h-end .word { font-size: 13vw; }
-html.vertical #hud #h-end .hint { right: auto; left: 50%; top: auto; bottom: calc(20vh + 2em); margin: 0; transform: translateX(-50%); }
 html.vertical #hud.ts-hud #h-end .band { height: 26vw; }
 html.vertical #hud.ts-hud #h-end .well { left: 0; }
 html.vertical #hud.ts-hud #h-end .word { font-size: 15vw; }
 html.vertical #hud.ts-hud #h-end .meta { left: 10%; width: 80%; max-width: none; }
 html.vertical #hud.ts-hud #h-end .meta .ln { font-size: 1.9em; }
-html.vertical #hud.ts-hud #h-end .hint { right: auto; bottom: calc(20vh + 2em); }
 html.vertical #hud.ts-hud #h-end.down .word { width: 70vw; font-size: 0; }
 
 /* the title screen: the logo in the middle, the start button under it, above the bottom fifth */

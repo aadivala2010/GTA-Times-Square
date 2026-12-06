@@ -11,7 +11,7 @@
 //
 // One-shots: pistol_shot pistol_dry shell_casing impact_concrete impact_metal impact_glass impact_body glass_break
 //   footstep_wet footstep_dry car_door_open car_door_close engine_start crash_light crash_heavy tire_skid splash
-//   scream police_shout ui_objective ui_star_up ui_star_down mission_complete mission_failed
+//   scream police_shout ui_star_up ui_star_down mission_failed
 // Loops: engine (setRate = revs 0..1, setLoad = throttle 0..1), tires_wet (setRate = speed 0..1),
 //   siren_wail / siren_yelp (setRate = pitch multiplier, 1 = normal), police_radio, ambience_city (one stereo bed),
 //   steam_hiss, rain_drips. Common other spellings (gunshot, siren, ambience ...) are accepted; unknown names warn once.
@@ -30,7 +30,7 @@
 //   footsteps  made from character movement in G.characters.list until the first 'footstep' event arrives
 //   events     shot -> pistol_shot + shell_casing, impact -> impact_<surface> (asphalt = concrete, water = splash),
 //              footstep, vehicle_hit -> crash_light / crash_heavy by speed, wanted -> star up / down,
-//              mission { phase } -> objective / complete / failed by name, enter_vehicle / exit_vehicle -> doors, start
+//              enter_vehicle / exit_vehicle -> doors, start
 import { makeHitReactions } from './hit-reactions.js';
 // This edition plays the game's own synthesized mix: no sample bank is loaded.
 const loadPrivateMix = async () => null;
@@ -42,7 +42,7 @@ import { LOOPS, LOOP_NAMES } from './loops.js';
 const ALIAS = {
   gunshot: 'pistol_shot', shot: 'pistol_shot', pistol: 'pistol_shot', dry_fire: 'pistol_dry', casing: 'shell_casing', shell: 'shell_casing',
   footstep: 'footstep_wet', step: 'footstep_wet', door_open: 'car_door_open', door_close: 'car_door_close', crash: 'crash_light',
-  skid: 'tire_skid', objective: 'ui_objective', star_up: 'ui_star_up', star_down: 'ui_star_down', complete: 'mission_complete', failed: 'mission_failed',
+  skid: 'tire_skid', star_up: 'ui_star_up', star_down: 'ui_star_down', failed: 'mission_failed',
   impact: 'impact_concrete', impact_asphalt: 'impact_concrete', impact_water: 'splash', impact_wood: 'impact_concrete',
   siren: 'siren_wail', ambience: 'ambience_city', ambient: 'ambience_city', city: 'ambience_city', tires: 'tires_wet', tyres: 'tires_wet',
   radio: 'police_radio', steam: 'steam_hiss', drips: 'rain_drips', rain: 'rain_drips', engine_loop: 'engine',
@@ -150,7 +150,7 @@ export async function create(G) {
   let nextCall = 0, callIndex = 0, transmitting = null;
   function dispatch(unit) {
     const now = engine.now();
-    const canTransmit = wanted > 0 && !G.game?.world?.downed?.active && G.game?.world?.mission?.phase !== 'failed';
+    const canTransmit = wanted > 0 && !G.game?.world?.downed?.active;
     if (transmitting) {
       const { v, voice } = transmitting;
       if (now >= voice.end) transmitting = null;
@@ -362,15 +362,6 @@ export async function create(G) {
       if (!manualIntensity) { intensity = WANTED_INTENSITY[lv]; if (engine && engine.music) engine.music.setIntensity(intensity); }
     });
     ev.on('siren', (e) => { sirenEvent = !!(e && e.on); });
-    ev.on('mission', (e) => {
-      const ph = String((e && e.phase) || '');
-      if (privateMix) {
-        if (/complete|success|passed|win|won|done/i.test(ph)) play('mission_complete');
-        else if(ph==='playing') stage?.ui('menuSelect');
-        return;
-      }
-      if (/fail|dead|busted|wasted/i.test(ph)) play('mission_failed'); else if (/complete|success|passed|win|won|done/i.test(ph)) play('mission_complete'); else if (ph) play('ui_objective');
-    });
     ev.on('screen', e => {
       if (!privateMix) return;
       if (e.kind === 'booked') play('mission_failed',{sample:'cuffs',sampleGain:.85});

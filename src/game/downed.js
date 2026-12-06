@@ -7,7 +7,6 @@
 //               (the level has no clinic or precinct building, so: the nearest of four defined points that is not
 //               right where it happened for DOWN, the farthest for BOOKED), full health, nobody looking for him,
 //               everything he carried still on him
-//   mission     the screen stays up and Enter restarts the mission, as before
 // All of it runs on real time (G.time.realDt): it is the simulation that is slowed, not the screen.
 // Run 2 retime. One sequence, in real seconds from the moment it happens:
 //   0.00  the hit. The world drops to 0.6 of its speed at once (the fall still plays out), the HUD goes, and the
@@ -18,8 +17,7 @@
 //   1.60  the word lands (a third of a second, no drift after)
 //   2.30  the two small lines: where and when, and what happens next
 //   5.40  free roam: 0.9 s to black, a third of a second of black while he is moved, 0.9 s back in
-//   3.00  mission: instead of the fade, "ENTER Try again" appears and the screen waits
-const SLOW = 0.2, T_BAND = 1.15, T_WORD = 1.6, T_META = 2.3, T_HINT = 3.0, HOLD = 5.4, FADE = 0.9, BLACK = 0.35, BACK = 0.9;
+const SLOW = 0.2, T_BAND = 1.15, T_WORD = 1.6, T_META = 2.3, HOLD = 5.4, FADE = 0.9, BLACK = 0.35, BACK = 0.9;
 // PS4 Story Mode capture: two seconds to the title hit, four on screen, 2.5 to black.
 const WASTED = { band: 2, word: 2, hold: 6, fade: 2.5 };
 const STANDARD = { band: T_BAND, word: T_WORD, hold: HOLD, fade: FADE };
@@ -28,21 +26,21 @@ const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t
 
 export function makeDowned(G, world) {
   const hud = world.hud;
-  const S = { active: false, kind: null, t: 0, inMission: false, stage: 0, respawns: 0, last: null };
+  const S = { active: false, kind: null, t: 0, stage: 0, respawns: 0, last: null };
   const street = (x, z) => { let best = null, bd = 1e9; for (const s of G.level.streets) { const d = Math.abs((s.axis === 'x' ? z : x) - s.c); if (d < bd) { bd = d; best = s; } } return best ? best.name : 'Port Meridian'; };
 
-  function start(kind, inMission) {
+  function start(kind) {
     if (S.active) return;
     const pl = world.player;
-    S.active = true; S.kind = kind; S.t = 0; S.inMission = !!inMission; S.stage = 0; S.at = { x: pl.pos.x, z: pl.pos.z };
+    S.active = true; S.kind = kind; S.t = 0; S.stage = 0; S.at = { x: pl.pos.x, z: pl.pos.z };
     S.wasted = kind === 'down' && !!G.level.brand;
     if (S.wasted) hud.damageFlash(0);
     if (kind === 'booked' && pl.mode === 'foot') pl.char.play('hands_up');
     hud.clearBanner(); hud.setVisible(false); hud.prompt('', null); hud.crosshair(false); hud.scope?.(false);
     const where = street(pl.pos.x, pl.pos.z), hour = G.tod?.cur?.label || '';
     S.beat = 0;   // (the screen itself arrives in beats, from update)
-    S.text = kind === 'down' ? ['down', 'DOWN', `${where} · ${hour}`, inMission ? 'Try again' : 'Patched up and put back on the street.']
-      : ['booked', 'BOOKED', `Port Meridian Police · ${where}`, inMission ? 'Try again' : 'Held, charged and released. Nobody is looking for you now.'];
+    S.text = kind === 'down' ? ['down', 'DOWN', `${where} · ${hour}`, 'Patched up and put back on the street.']
+      : ['booked', 'BOOKED', `Port Meridian Police · ${where}`, 'Held, charged and released. Nobody is looking for you now.'];
     if (G.level.brand) {
       S.text[1] = kind === 'down' ? 'wasted' : 'busted';
       S.text[3] = '';
@@ -94,7 +92,6 @@ export function makeDowned(G, world) {
       if (S.beat === 0 && t >= timing.band) { S.beat = 1; hud.end(...S.text, true); }
       if (S.beat === 1 && t >= timing.word) { S.beat = 2; hud.endWord(); G.events.emit('result_word', {kind:S.kind}); }
       if (S.beat === 2 && t >= T_META) { S.beat = 3; hud.endMeta(); }
-      if (S.inMission) { if (S.stage === 0 && t > T_HINT) { S.stage = 1; hud.endHint('ENTER', 'Try again'); } return; }
       if (S.stage === 0 && t >= timing.hold) S.stage = 1;
       if (S.stage === 1) { const k = Math.min(1, (t - timing.hold) / timing.fade); hud.fade(ease(k)); if (k >= 1) { S.stage = 2; respawn(); restore(); hud.endOff(); hud.setVisible(true); } }
       else if (S.stage === 2) { const k = Math.min(1, (t - timing.hold - timing.fade - BLACK) / BACK); hud.fade(1 - ease(k)); if (k >= 1) { hud.fade(0); S.active = false; S.kind = null; world.player.enabled = true; } }

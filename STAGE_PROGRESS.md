@@ -35,9 +35,14 @@
 - Added `world.session` with title and roam phases, title start, controller start, autostart, restart, player/HUD activation, and the existing attract camera.
 - Migrated pause, traffic, phone, wheel, weapons, police, and downed lifecycle consumers. The old mission runner remains initialized only until B2 removes it.
 - `pnpm build` and `git diff --check`: passed. Browser gameplay: not verified because the user stopped browser testing.
+- Commit: `147fab8c412990e4e2699789c33b7d45a3e82d91` (pushed to `main`).
+
+### B2 — Mission removal
+
+- Removed the unused mission runner, free-roam mission data, reward camera, objectives, dialogue, target markers, retry menu help, and the mission audio subscription. Kept the title and free-roam session, pause map, storefronts, decorative vehicles, camera anchors, and map.
+- `pnpm build` and `git diff --check`: passed. Browser gameplay: not verified because the user stopped browser testing.
 - Commit hash will be recorded in the next progress update.
 
 ### Remaining
 
-- B2: remove the unused mission runtime and mission-only UI/audio.
 - B3: remove wanted and police systems and their consumers.

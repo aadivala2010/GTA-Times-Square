@@ -106,15 +106,14 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
     if (W.scoped) mz.copy(G.camera.position).addScaledVector(f, 0.9).addScaledVector(UP, -0.09);
     else if (p.fp && !rig) mz.copy(G.camera.position).addScaledVector(f, 0.6).addScaledVector(UP, -0.1);
     const spread = W.scoped ? 0 : p.aiming ? d.spreadAim : d.spread;
-    let shown = 0, hurtPed = false, firedOnlyAtAttackers = true;
+    let shown = 0, hurtPed = false;
     for (let i = 0; i < d.pellets; i++) {
       dir.copy(f); if (spread > 0) jitter(dir, spread);
       const hit = G.collision.raycast(start, dir, d.range, { ignoreRef: world.rayIgnore(actor) });
       const end = hit ? hit.point : new THREE.Vector3().copy(start).addScaledVector(dir, Math.min(d.range, 160));
       if (i % 3 === 0) G.fx?.tracer(mz, end);
-      if (!hit) { firedOnlyAtAttackers = false; continue; }
+      if (!hit) continue;
       const victim = hit.kind === 'target' ? world.actorOf(hit.ref) : null;
-      if (!victim?.alive || !world.mission.isDefensiveHit?.(victim)) firedOnlyAtAttackers = false;
       const surface = victim ? 'body' : SURFACE_BY_TAG[hit.tag] || 'concrete';
       if (shown++ < 4) G.events.emit('impact', { pos: hit.point, normal: hit.normal, surface });
       let dmg = d.damage * falloff(d, hit.dist);
@@ -131,7 +130,7 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
     if (!G.audio?.privateSamples && d.pellets > 1) G.audio?.play('crash_light', { pos: p.pos, gain: 0.5, rate: 0.7 });
     if (d.id === 'shotgun' || d.id === 'sniper') G.audio?.play('pistol_dry', { pos: p.pos, gain: 0.7, rate: 0.6, delay: d.id === 'shotgun' ? 0.3 : 0.45 });   // the pump, the bolt
     p.pitch = clamp(p.pitch + d.climb, -1.1, 1.15); W.kick += d.kick; p.yaw += (world.rng() - 0.5) * (0.008 + d.kick * 0.25);
-    if (!firedOnlyAtAttackers) crime('gunfire', p.pos);
+    crime('gunfire', p.pos);
     if (hurtPed) crime('assault', p.pos);
     if (a.mag === 0) W.reload();
   }

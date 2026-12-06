@@ -372,23 +372,11 @@ export function makePlayer(G, world) {
   }
   function headSeen(dir, d) { tmp3.copy(pivot).addScaledVector(dir, d); return headInView(tmp3); }
   function updateCamera(dt) {
-    // (vertical mode: a staged shot or the reward camera frames its own picture, centred, with no rise)
+    // A staged shot frames its own picture, centred, with no rise in vertical mode.
     const vert = !!G.vertical?.on;
-    if (vert && (G.shots.active || p.rewardCamera) && G.camera.userData.vshift) { G.camera.userData.vshift = p.vshift = 0; G.camera.updateProjectionMatrix(); }
+    if (vert && G.shots.active && G.camera.userData.vshift) { G.camera.userData.vshift = p.vshift = 0; G.camera.updateProjectionMatrix(); }
     if (G.shots.active) { camHas = false; CC.unfadeAll(); return; }
     const cam = G.camera;
-    if (p.rewardCamera) {
-      if (p.rewardCamera(dt)) {
-        camP.copy(cam.position); camQ.copy(cam.quaternion); camHas = true;
-        return;
-      }
-      p.rewardCamera = null;
-      // Resume the ordinary shoulder camera from the player's current view.
-      cam.getWorldDirection(tmp);
-      p.yaw = Math.atan2(tmp.x, tmp.z) - G.input.mouse.dx * 0.0024;
-      p.pitch = clamp(Math.asin(clamp(tmp.y, -1, 1)) - G.input.mouse.dy * 0.0024, -1.1, 1.15);
-      p.camEase = 0.7;
-    }
     let wantFov = 55, wantShift = 0;   // (wantShift: the rise in vertical mode, a share of the picture's height)
     // in a car, and all the way through getting in or out of one, the chase camera holds the framing
     const cv = p.mode === 'car' ? p.vehicle : p.xfer ? p.xfer.v : null;

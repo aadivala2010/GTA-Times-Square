@@ -1,5 +1,5 @@
 // Stand-ins that implement the vehicles and characters interfaces with boxes and capsules.
-// They let the whole mission run (and be tested by the automated playthrough) with no art
+// They let free roam run with no art when a visual module is unavailable.
 // module loaded, and they are the fallback if an art module fails to start.
 import * as THREE from 'three';
 import { clamp, angleDelta } from '../core/util.js';

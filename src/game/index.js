@@ -9,11 +9,9 @@ import { makeDowned } from './downed.js';
 import { makePolice } from './police.js';
 import { makePeds } from './peds.js';
 import { makeTraffic } from './traffic.js';
-import { makeMission } from './mission.js';
 import { makePause } from './pause.js';
 import { hit } from './bindings.js';
 import { makePlaceholderVehicles, makePlaceholderCharacters } from './placeholders.js';
-import { mission as freeRoam } from '../data/missions/free_roam.js';
 const _mapDir = new THREE.Vector3(); let _mapYaw = 0;
 
 export async function create(G) {
@@ -67,13 +65,11 @@ export async function create(G) {
       world.player.enabled = true;
       world.hud.showTitle(false);
       world.hud.setVisible(true);
-      world.hud.objective('');
-      G.events.emit('mission', { phase: 'roam' }); // Keep legacy audio until B2 removes it.
     },
     fail(kind) {
       if (!this.live) return;
       world.player.enabled = false;
-      world.downed?.start(kind === 'arrested' ? 'booked' : 'down', false);
+      world.downed?.start(kind === 'arrested' ? 'booked' : 'down');
     },
     restart() {
       const url = new URL(location.href);
@@ -84,7 +80,6 @@ export async function create(G) {
     },
   };
   world.wanted = makeWanted(G, world);
-  world.mission = makeMission(G, world, freeRoam);
   world.wheel = makeWheel(G, world);
   world.police = makePolice(G, world);
   world.downed = makeDowned(G, world);
@@ -172,7 +167,6 @@ export async function create(G) {
       if (player.mode === 'car') { hud.stat(String(Math.round(Math.abs(player.vehicle.speed) * 3.6)), 'km/h'); hud.weapon('', null); } else { const a = player.weapons.ammoText(), w = player.weapons.cur; hud.stat(a[0], a[1]); hud.weapon(w.name, w.id === 'fists' ? null : world.wheel.icons[w.id]); }
       if (G.time.frame % 3 === 0) {
         const blips = police.units.filter((u) => u.state !== 'leave').map((u) => ({ x: u.v.pos.x, z: u.v.pos.z, kind: 'police' }));
-        const mp = world.mission.markedPos(); if (mp) blips.push({ x: mp.x, z: mp.z, kind: 'target' });
         const st = G.level.store?.door; if (st) blips.push({ x: st.x, z: st.z, kind: 'store' });
         const lc = player.lastCar; if (lc && player.mode === 'foot' && !lc.wrecked && !lc.removed) blips.push({ x: lc.pos.x, z: lc.pos.z, heading: lc.heading, kind: 'car' });
         // The map turns with the camera, on foot and in a car alike (following the car's heading in a car made
@@ -186,11 +180,9 @@ export async function create(G) {
     // What the automated playthrough reads. Positions come straight from the scene objects.
     debugState() {
       return {
-        phase: session.phase, tod: G.tod?.name, step: null, fail: null, wanted: wanted.level, peak: wanted.peak, seen: wanted.seen, unseenFor: +wanted.unseenFor.toFixed(2),
+        phase: session.phase, tod: G.tod?.name, wanted: wanted.level, peak: wanted.peak, seen: wanted.seen, unseenFor: +wanted.unseenFor.toFixed(2),
         player: { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2), mode: player.mode, health: Math.round(player.health), ammo: player.ammo, yaw: +player.yaw.toFixed(4), pitch: +player.pitch.toFixed(4), alive: player.alive, shots: player.shotsFired, fp: player.fp, weapon: player.weapons.cur.id, reserve: player.reserve === Infinity ? 'unlimited' : player.reserve },
         wheel: world.wheel.open, timeScale: G.timeScale, screen: world.downed.kind, xfer: player.xfer ? player.xfer.kind + ':' + player.xfer.phase : null, respawns: world.downed.S.respawns,
-        robber: null,
-        car: null,
         cops: police.units.map((u) => ({ x: +u.v.pos.x.toFixed(1), z: +u.v.pos.z.toFixed(1), speed: +u.v.speed.toFixed(1), state: u.state })),
         traffic: world.traffic.cars.map((v) => ({ x: +v.pos.x.toFixed(1), z: +v.pos.z.toFixed(1) })),
         officers: police.officers.length, peds: peds.peds.filter((p) => p.alive).length,

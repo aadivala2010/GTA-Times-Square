@@ -27,7 +27,6 @@ export const BINDINGS = [
   { id: 'resolution', group: 'Time of day and display', keys: ['KeyP'], label: 'Picture resolution: auto, 1x, 1.5x, 2x', where: 'main.js' },
   { id: 'fps', group: 'Time of day and display', keys: ['KeyG'], label: 'Frame rate counter on or off', where: 'pause.js' },
   { id: 'hud', group: 'Time of day and display', keys: ['KeyH'], pad: ['Back'], label: 'Hide or show the display', where: 'index.js' },
-  { id: 'retry', group: 'Game', keys: ['Enter'], pad: ['A'], label: 'Continue, after DOWN or BOOKED', where: 'mission.js' },
   { id: 'pause', group: 'Game', keys: ['Escape'], pad: ['Start'], label: 'Pause (this screen); Escape again to play', where: 'pause.js' },
   { id: 'menu', group: 'Game', keys: ['ArrowUp', 'ArrowDown'], pad: ['Up', 'Down', 'A', 'B'], label: 'In this menu: choose (W / S too), Enter or Space to select (A on a controller, B or Start to go back)', where: 'pause.js' },
   { id: 'adjust', group: 'Game', keys: ['ArrowLeft', 'ArrowRight'], pad: ['Left', 'Right', 'LB', 'RB'], label: 'In this menu: change the chosen setting (hour, weather, on or off); otherwise switch tabs (A / D always do, LB / RB on a controller)', where: 'pause.js' },

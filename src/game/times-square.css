@@ -26,8 +26,6 @@
   font: italic 3.8vh/1.09 "SignPainter", "Brush Script MT", Georgia, serif; color: white; text-shadow: 0 .09em .13em #111; }
 #hud.ts-hud #h-location.on { opacity: 1; }
 #h-location small { display: block; color: #d8e9c9; font-size: .81em; }
-#hud.ts-hud #h-obj { left: 50%; top: auto; bottom: 9vh; width: max-content; max-width: 60vw; transform: translateX(-50%); text-align: center; background: transparent; box-shadow: none; clip-path: none; text-shadow: 0 2px 2px #000; }
-#hud.ts-hud #h-obj .lbl { display: none; }
 #hud.ts-hud #h-prompt { top: 4.2vh; left: var(--mx); bottom: auto; transform: none; padding: .5em .8em; font-size: 2em; background: #101010d9; clip-path: none; }
 #hud.ts-hud #h-prompt b { background: white; }
 #hud.ts-hud #h-title { display: flex; justify-content: flex-end; align-items: flex-start; padding: 0 0 8vh 5.2vw;
@@ -60,7 +58,6 @@
 #hud.ts-hud #h-end .meta { left: 15%; width: 70%; top: 59%; bottom: auto; margin: 0; text-align: center; }
 #hud.ts-hud #h-end .meta .lbl { display: none; }
 #hud.ts-hud #h-end .meta .ln { font-weight: 500; font-size: 1.8vh; color: #ddd; }
-#hud.ts-hud #h-end .hint { top: auto; bottom: 5vh; right: 4vw; }
 /* Story Mode's death title and its tapered band arrive together, at their final size. */
 #hud.ts-hud #h-end.down { transition: none; }
 #hud.ts-hud #h-end.down .band {
@@ -108,8 +105,3 @@
 #pause.ts-pause footer { display: flex; justify-content: flex-end; gap: 1.8vh; margin-top: 1.2vh; }
 #pause.ts-pause footer > * { display: flex; align-items: center; gap: .6vh; padding: .65vh .9vh; font-size: 1.7vh; color: #eee; background: #0c0d0dd9; }
 #pause.ts-pause kbd { background: #eee; color: #161818; font: bold .85em/1.4 Arial,sans-serif; padding: 0 .38em; }
-
-/* In-play dialogue sits inside the central safe area, clear of the radar. */
-#hud.ts-hud #h-say { bottom: 5.8vh; max-width: min(81vw, 76em); }
-#hud.ts-hud #h-say .who:not(:empty) { display: inline !important; padding: .08em .35em; font-size: 1.7em; margin-right: .3em; }
-#hud.ts-hud #h-say .ln { display: inline; font-size: 2.25em; }

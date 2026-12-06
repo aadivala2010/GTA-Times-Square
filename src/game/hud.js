@@ -6,11 +6,11 @@
 //            the screen's height wide and 18% tall (3:2; wave 2 made it larger and twice as far-seeing), a thin bar under it, values 3.4, body 2.4, labels 1.5, display 9 and up
 //   type     one bold condensed family from the system (Avenir Next Condensed, then DIN Condensed), two weights:
 //            600 for what you read, 700 for values, labels and display
-//   colour   paper white for what you read, one amber family for what is yours (labels, the mission marker, the
+//   colour   paper white for what you read, one amber family for what is yours (labels,
 //            selected weapon, who is speaking), a red only for harm and police, a cold blue only for police and BOOKED
 //   plates   instructions sit on a dark plate with one corner cut (the map is a plain rectangle; the weapon wheel is an octagon made of
 //            the same cut corners); values in the corners carry their own shadow instead of a box
-//   quiet    what has nothing to say is not drawn: no objective, no stars, empty hands, nobody talking
+//   quiet    what has nothing to say is not drawn: no stars or empty hands
 // the map shows this many metres ahead of him (and behind); across it shows 1.5 times as much each side
 export const RADAR_HALF = 116;
 // The whole map of a big level, drawn once (see radar): the same streets, alleys and blocks the plate draws for a
@@ -53,9 +53,6 @@ const CSS = `
 #hud .lbl { font-size: 1.5em; letter-spacing: .2em; color: var(--amber); text-transform: uppercase; font-weight: 700; white-space: nowrap; }
 #hud .plate { background: var(--plate); padding: 1.05em 1.6em 1.2em 1.7em; clip-path: polygon(0 0, calc(100% - 1.3em) 0, 100% 1.3em, 100% 100%, 0 100%); box-shadow: inset .3em 0 0 var(--amber); }
 
-/* objective: top left */
-#h-obj { left: var(--mx); top: var(--my); max-width: 38em; }
-#h-obj .txt { font-size: 2.4em; line-height: 1.18; margin-top: .12em; letter-spacing: .01em; }
 
 /* wanted: top right, no box, the stars alone */
 #h-heat { right: var(--mx); top: var(--my); text-align: right; }
@@ -89,10 +86,6 @@ const CSS = `
 #h-prompt b { display: inline-block; min-width: 1.3em; text-align: center; background: var(--amber); color: #17130c; padding: .04em .32em; font-weight: 700; letter-spacing: .04em; }
 
 /* who is speaking, and what they say: bottom centre, never wider than the gap between the map and the weapon */
-#h-say { left: 50%; bottom: 7em; transform: translateX(-50%); width: max-content; max-width: min(96em, calc(90.8vw - 60em)); text-align: center; opacity: 0; transition: opacity .18s; }
-#h-say .who { display: inline-block; font-size: 1.6em; margin-bottom: .35em; padding: .14em .55em .16em; background: rgba(8,10,14,.66); text-shadow: 0 .06em .1em rgba(0,0,0,.9); }   /* (on its own small plate: a golden-hour sky behind it is brighter than the amber) */
-#h-say .ln { font-size: 2.6em; line-height: 1.3; letter-spacing: .012em; }
-#h-say .ln span { background: rgba(8,10,14,.58); padding: .06em .42em .1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-shadow: 0 .06em .1em rgba(0,0,0,.9); }
 
 #h-cross { left: 50%; top: 50%; width: 2.6em; height: 2.6em; min-width: 22px; min-height: 22px; transform: translate(-50%, -50%); }
 #h-cross i { position: absolute; background: var(--ink); box-shadow: 0 0 2px rgba(0,0,0,.8); }
@@ -105,7 +98,7 @@ const CSS = `
 #h-scope .fat { stroke-width: 1.6; }
 #h-scope .amb { stroke: #ff9a36; stroke-width: .5; }
 
-/* banners: a mission title on a rule inside a dark band across the picture; a toast is the small line alone */
+/* Banners: a title on a rule inside a dark band; a toast is the small line alone. */
 #h-banner { left: 0; right: 0; top: 26%; text-align: center; pointer-events: none; padding: 3.4em 0 3.2em; background: linear-gradient(180deg, rgba(8,10,14,0), rgba(8,10,14,.64) 26%, rgba(8,10,14,.64) 74%, rgba(8,10,14,0)); }
 #h-banner.toast { background: none; }
 #h-banner .t { display: inline-block; font-size: 9em; letter-spacing: .14em; margin-right: -.14em; font-weight: 700; line-height: 1; text-shadow: 0 .03em .2em rgba(0,0,0,.6); }
@@ -138,9 +131,6 @@ const CSS = `
 #h-end.booked .meta { top: 56%; margin-top: 1.8em; }
 #h-end .meta .lbl { color: var(--acc); }
 #h-end .meta .ln { font-size: 2.4em; margin-top: .2em; letter-spacing: .012em; text-shadow: var(--sh); }
-#h-end .hint { position: absolute; right: 8.5vw; top: 56%; margin-top: 1.1em; font-size: 1.7em; letter-spacing: .2em; text-transform: uppercase; font-weight: 700; opacity: 0; transition: opacity .5s; display: flex; align-items: center; gap: .7em; }
-#h-end .hint b { background: var(--ink); color: #101216; padding: .1em .5em; letter-spacing: .08em; }
-#h-end .hint.on { opacity: 1; }
 #hud #h-fade { inset: 0; background: #000; opacity: 0; pointer-events: none; transition: none; }
 
 /* title */
@@ -172,16 +162,14 @@ export function makeHud(G) {
       <line x1="-14" y1="-2" x2="-14" y2="2"/><line x1="-24" y1="-2" x2="-24" y2="2"/><line x1="14" y1="-2" x2="14" y2="2"/><line x1="24" y1="-2" x2="24" y2="2"/>
       <circle cx="0" cy="0" r="96"/></svg></div>
     <div class="h" id="h-dmg"></div>
-    <div class="h plate" id="h-obj"><div class="lbl">Objective</div><div class="txt"></div></div>
     <div class="h" id="h-heat"><div class="stars">${star.repeat(5)}</div><div class="sub"></div></div>
     <div class="h" id="h-map"><div id="h-radar"><canvas></canvas></div><div id="h-hpw"><div id="h-hp"><i></i></div></div></div>
     <div class="h" id="h-stat"><div class="lbl wpn"></div><div class="row"><img class="ico" alt=""><div class="big"></div></div></div>
     ${timesSquare ? '<div id="h-location"><span></span><small></small></div>' : ''}
     <div class="h" id="h-prompt"></div>
-    <div class="h" id="h-say"><div class="lbl who"></div><div class="ln"><span></span></div></div>
     <div class="h" id="h-cross"><i></i><i></i><i></i><i></i></div>
     <div class="h" id="h-banner"><div class="t"></div><div class="s"></div></div>
-    <div class="h" id="h-end"><div class="band"></div><div class="rule"></div><div class="well"><span class="word"></span></div><div class="meta"><div class="lbl"></div><div class="ln"></div></div><div class="hint"></div></div>
+    <div class="h" id="h-end"><div class="band"></div><div class="rule"></div><div class="well"><span class="word"></span></div><div class="meta"><div class="lbl"></div><div class="ln"></div></div></div>
     <div class="h" id="h-fade"></div>
     <div class="h" id="h-title">${G.level.brand
       ? `<h1>${brandImage(G.level.brand)}</h1>`
@@ -189,12 +177,12 @@ export function makeHud(G) {
       ${G.level.brand ? `<div class="ts-start"><button type="button">Enter Times Square <span aria-hidden="true">›</span></button></div>` : `<div class="keys">${TITLE_KEYS.map((id) => { const b = BINDINGS.find((x) => x.id === id); return `<b>${capsOf(b).join(' / ')}</b><span>${b.label}</span>`; }).join('')}</div>
       <div class="go">Click to roam free</div>`}</div>`;
   const $ = (id) => root.querySelector(id);
-  const el = { obj: $('#h-obj'), objTxt: $('#h-obj .txt'), heat: $('#h-heat'), stars: [...root.querySelectorAll('#h-heat svg')], heatSub: $('#h-heat .sub'), statBox: $('#h-stat'), stat: $('#h-stat .big'), wpn: $('#h-stat .wpn'), ico: $('#h-stat .ico'),
-    scope: $('#h-scope'), hp: $('#h-hp i'), hpBar: $('#h-hp'), hpw: $('#h-hpw'), map: $('#h-map'), say: $('#h-say'), sayWho: $('#h-say .who'), sayLn: $('#h-say .ln span'),
+  const el = { heat: $('#h-heat'), stars: [...root.querySelectorAll('#h-heat svg')], heatSub: $('#h-heat .sub'), statBox: $('#h-stat'), stat: $('#h-stat .big'), wpn: $('#h-stat .wpn'), ico: $('#h-stat .ico'),
+    scope: $('#h-scope'), hp: $('#h-hp i'), hpBar: $('#h-hp'), hpw: $('#h-hpw'), map: $('#h-map'),
     prompt: $('#h-prompt'), cross: $('#h-cross'), banner: $('#h-banner'), bT: $('#h-banner .t'), bS: $('#h-banner .s'), radar: $('#h-radar canvas'), radarBox: $('#h-radar'), dmg: $('#h-dmg'), title: $('#h-title'),
-    end: $('#h-end'), endWord: $('#h-end .word'), endLbl: $('#h-end .meta .lbl'), endLn: $('#h-end .meta .ln'), endHint: $('#h-end .hint'), fade: $('#h-fade') };
+    end: $('#h-end'), endWord: $('#h-end .word'), endLbl: $('#h-end .meta .lbl'), endLn: $('#h-end .meta .ln'), fade: $('#h-fade') };
   const ctx = el.radar.getContext('2d');
-  let bannerUntil = 0, sayUntil = 0, hitUntil = 0, dmg = 0, shown = false, level = 0, armed = false, inCar = false;
+  let bannerUntil = 0, hitUntil = 0, dmg = 0, shown = false, level = 0, armed = false, inCar = false;
   el.banner.style.opacity = 0; el.cross.style.opacity = 0; el.prompt.style.opacity = 0; el.scope.style.display = 'none'; el.ico.style.display = 'none';
 
   const location = $('#h-location');
@@ -220,10 +208,9 @@ export function makeHud(G) {
   const show = (e, v) => { e.style.opacity = v ? 1 : 0; };
   const api = {
     el,
-    setVisible(v) { shown = !!v; show(el.map, v); show(el.statBox, v && (armed || inCar)); show(el.heat, v && level > 0); show(el.obj, v && !!el.objTxt.textContent); if (!v) { api.say(); location?.classList.remove('on'); } else if (location) locationUntil = G.time.t + 5; },
+    setVisible(v) { shown = !!v; show(el.map, v); show(el.statBox, v && (armed || inCar)); show(el.heat, v && level > 0); if (!v) location?.classList.remove('on'); else if (location) locationUntil = G.time.t + 5; },
     showTitle(v) { el.title.style.display = v ? 'flex' : 'none'; },
     onStart(fn) { el.title.addEventListener('click', fn); },
-    objective(text) { el.objTxt.textContent = text || ''; show(el.obj, !!text && shown); },
     wanted(lv, evading, sub) { level = lv; el.stars.forEach((s, i) => s.classList.toggle('on', i < lv)); el.heat.classList.toggle('evading', !!evading && lv > 0); el.heatSub.textContent = sub || ''; show(el.heat, shown && lv > 0); },
     stat(main, small) { const h = main + (small ? `<small>${small}</small>` : ''); if (h !== api._stat) { api._stat = h; el.stat.innerHTML = h; } inCar = small === 'km/h'; root.classList.toggle('in-car', inCar); },   // (in-car: only vertical.css reads it)
     // what is in the hands (blank in a car), with its outline drawn from the model
@@ -231,14 +218,6 @@ export function makeHud(G) {
     scope(v) { el.scope.style.opacity = v ? 1 : 0; el.scope.style.display = v ? 'block' : 'none'; },                                                   // the sniper's sight: a dark surround and a reticle
     health(f) { f = Math.max(0, Math.min(1, f)); el.hp.style.width = Math.round(f * 100) + '%'; el.hpBar.classList.toggle('low', f < 0.35); },
     prompt(key, text) { if (!text) { el.prompt.style.opacity = 0; return; } const h = `<b>${key}</b>${text}`; if (h !== api._prompt) { api._prompt = h; el.prompt.innerHTML = h; } el.prompt.style.opacity = 1; },
-    // A line of dialogue: who is speaking (amber, small) over what they say. seconds omitted: long enough to read it
-    // (about three words a second, between 2.2 and 8 s of game time). say() with no text clears it. Returns the seconds.
-    say(speaker, text, seconds) {
-      if (!text) { el.say.style.opacity = 0; sayUntil = 0; return 0; }
-      const s = seconds > 0 ? seconds : Math.min(8, Math.max(2.2, 1.2 + String(text).trim().split(/\s+/).length * 0.34));
-      el.sayWho.textContent = speaker || ''; el.sayWho.style.display = speaker ? 'inline-block' : 'none'; el.sayLn.textContent = text;
-      el.say.style.opacity = 1; sayUntil = G.time.t + s; return s;
-    },
     crosshair(v) { el.cross.style.opacity = v ? 0.9 : 0; },
     // vertical mode: the crosshair goes where the aim ray meets the picture (x, y as shares of the window); null puts it back
     crosshairAt(x, y) { if (x == null) { el.cross.style.left = el.cross.style.top = ''; return; } el.cross.style.left = (x * 100).toFixed(3) + '%'; el.cross.style.top = (y * 100).toFixed(3) + '%'; },
@@ -251,15 +230,14 @@ export function makeHud(G) {
     // The DOWN / BOOKED screen. kind: 'down' | 'booked'; word is what it says; label and line are the two small lines.
     // It arrives in three beats: the band and the rule (here), the word (endWord), the small lines (endMeta). With
     // staged left out all three start at once.
-    end(kind, word, label, line, staged = false) { el.end.className = 'h ' + kind; el.endWord.textContent = word; el.endLbl.textContent = label || ''; el.endLn.textContent = line || ''; el.endHint.classList.remove('on'); void el.end.offsetWidth; el.end.classList.add('on'); if (!staged) { api.endWord(); api.endMeta(); } },
+    end(kind, word, label, line, staged = false) { el.end.className = 'h ' + kind; el.endWord.textContent = word; el.endLbl.textContent = label || ''; el.endLn.textContent = line || ''; void el.end.offsetWidth; el.end.classList.add('on'); if (!staged) { api.endWord(); api.endMeta(); } },
     endWord() { el.end.classList.add('w'); },
     endMeta() { el.end.classList.add('m'); },
-    endHint(key, text) { el.endHint.innerHTML = `<b>${key}</b>${text}`; el.endHint.classList.add('on'); },
-    endOff() { el.end.classList.remove('on', 'w', 'm'); el.endHint.classList.remove('on'); },
+    endOff() { el.end.classList.remove('on', 'w', 'm'); },
     fade(v) { el.fade.style.opacity = v; },
     // The map: a 3:2 plate that turns with the view (ahead is always up), an N on the rim for true north. It shows 116 m ahead
     // and behind and about 174 m to each side (wave 2: twice as far as before): buildings are dark blocks, streets the
-    // light bands between them. blips: [{ x, z, kind: 'police' | 'target' | 'store' | 'car', heading }]
+    // light bands between them. blips: [{ x, z, kind: 'police' | 'store' | 'car', heading }]
     overview() { return api.mapPic ||= drawMap(G); },
     radar(cx, cz, yaw, blips) {
       updateLocation(cx,cz);
@@ -291,13 +269,12 @@ export function makeHud(G) {
       }
       // blips, in the map's own frame; one that is off the map waits on the rim in its direction
       const cs = Math.cos(yaw), sn = Math.sin(yaw);
-      const order = { store: 0, car: 1, target: 2, police: 3 };
+      const order = { store: 0, car: 1, police: 2 };
       for (const b of [...blips].sort((p, q) => (order[p.kind] ?? 9) - (order[q.kind] ?? 9))) {
         const dx = (b.x - cx) * scale, dz = (b.z - cz) * scale; let x = dx * cs - dz * sn, y = dx * sn + dz * cs; const d = Math.hypot(x, y) || 1, lim = reach(x / d, y / d, 13 * u), edge = d > lim;
         if (edge) { x *= lim / d; y *= lim / d; }
         ctx.lineJoin = 'round';
-        if (b.kind === 'target') { const r = 9 * u; ctx.fillStyle = '#ffb056'; ctx.strokeStyle = 'rgba(8,10,14,.9)'; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.86, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.86, y); ctx.closePath(); ctx.stroke(); ctx.fill(); }
-        else if (b.kind === 'store') { // a shop: a small bag, amber outline on dark
+        if (b.kind === 'store') { // a shop: a small bag, amber outline on dark
           const r = 8.5 * u; ctx.fillStyle = 'rgba(8,10,14,.92)'; ctx.strokeStyle = '#ffb056'; ctx.lineWidth = 1.8 * u;
           ctx.beginPath(); ctx.rect(x - r, y - r * 0.55, r * 2, r * 1.6); ctx.fill(); ctx.stroke();
           ctx.beginPath(); ctx.arc(x, y - r * 0.55, r * 0.5, Math.PI, 0); ctx.stroke();
@@ -329,13 +306,11 @@ export function makeHud(G) {
     },
     update(dt) {
       if (bannerUntil && G.time.t > bannerUntil) api.clearBanner();
-      if (sayUntil && G.time.t > sayUntil) api.say();
       el.cross.classList.toggle('hit', G.time.t < hitUntil);
       dmg = Math.max(0, dmg - dt * 1.5); el.dmg.style.opacity = dmg;
       // quiet when there is nothing to say: empty hands on foot show nothing in the corner
       if (shown) el.statBox.style.opacity = armed || inCar ? 1 : 0;
     },
   };
-  root.say = api.say;   // (G.hud.say(speaker, text, seconds): the same call, for a mission script that only has G)
   return api;
 }

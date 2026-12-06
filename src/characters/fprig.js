@@ -214,6 +214,6 @@ export function makeFirstPersonRig(G, mats, spec, opts = {}) {
       }
     },
   };
-  api.setWeapon('pistol'); api.update(0.0001);
+  api.setWeapon('fists'); api.update(0.0001);
   return api;
 }

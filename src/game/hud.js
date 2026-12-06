@@ -38,7 +38,7 @@ function drawMap(G) {
   return { canvas: c, x0, z0, w: x1 - x0, h: z1 - z0 };
 }
 // the controls on the title screen: a selection from the one table (bindings.js), so they say what the keys do
-const TITLE_KEYS = ['move', 'look', 'sprint', 'jump', 'enter', 'handbrake', 'aim', 'fire', 'wheel', 'slot', 'reload', 'view', 'tod', 'pause'];
+const TITLE_KEYS = ['move', 'look', 'sprint', 'jump', 'enter', 'handbrake', 'view', 'tod', 'pause'];
 import './times-square.css';
 import './vertical.css';   // (vertical mode: every rule there is under html.vertical)
 import { brandImage } from '../core/brand.js';

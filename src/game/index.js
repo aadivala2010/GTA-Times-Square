@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { buildNav } from './nav.js';
 import { makeHud } from './hud.js';
 import { makePlayer } from './player.js';
-import { makeWheel } from './wheel.js';
 import { makeDowned } from './downed.js';
 import { makePeds } from './peds.js';
 import { makeTraffic } from './traffic.js';
@@ -77,7 +76,6 @@ export async function create(G) {
       location.assign(url.href);
     },
   };
-  world.wheel = makeWheel(G, world);
   world.downed = makeDowned(G, world);
   world.peds = makePeds(G, world);
   world.pause = makePause(G, world);
@@ -145,7 +143,6 @@ export async function create(G) {
       // the title screen: A or Menu on a controller starts, like a click (the browser does not count a controller as a
       // gesture, so sound starts at the first click or key)
       if (session.phase === 'title' && !G.testMode && (G.input.padHit('A') || G.input.padHit('Start'))) { begin(); if (G.level.brand) G.audio?.ui?.('menuSelect'); }
-      world.wheel.update(G.time.realDt ?? dt);   // (before the player: while it is up the mouse belongs to it)
       world.downed.update(G.time.realDt ?? dt);
       player.update(dt);
       if (!player.alive) session.fail();
@@ -156,7 +153,7 @@ export async function create(G) {
       if (hit(G.input, "hud")) { hudHidden = !hudHidden; G.hud.style.visibility = hudHidden ? "hidden" : "visible"; }
       // HUD
       hud.health(player.health / 100);
-      if (player.mode === 'car') { hud.stat(String(Math.round(Math.abs(player.vehicle.speed) * 3.6)), 'km/h'); hud.weapon('', null); } else { const a = player.weapons.ammoText(), w = player.weapons.cur; hud.stat(a[0], a[1]); hud.weapon(w.name, w.id === 'fists' ? null : world.wheel.icons[w.id]); }
+      if (player.mode === 'car') hud.stat(String(Math.round(Math.abs(player.vehicle.speed) * 3.6)), 'km/h'); else hud.stat('', '');
       if (G.time.frame % 3 === 0) {
         const blips = [];
         const st = G.level.store?.door; if (st) blips.push({ x: st.x, z: st.z, kind: 'store' });
@@ -173,8 +170,8 @@ export async function create(G) {
     debugState() {
       return {
         phase: session.phase, tod: G.tod?.name,
-        player: { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2), mode: player.mode, health: Math.round(player.health), ammo: player.ammo, yaw: +player.yaw.toFixed(4), pitch: +player.pitch.toFixed(4), alive: player.alive, shots: player.shotsFired, fp: player.fp, weapon: player.weapons.cur.id, reserve: player.reserve === Infinity ? 'unlimited' : player.reserve },
-        wheel: world.wheel.open, timeScale: G.timeScale, screen: world.downed.kind, xfer: player.xfer ? player.xfer.kind + ':' + player.xfer.phase : null, respawns: world.downed.S.respawns,
+        player: { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2), mode: player.mode, health: Math.round(player.health), yaw: +player.yaw.toFixed(4), pitch: +player.pitch.toFixed(4), alive: player.alive, fp: player.fp },
+        timeScale: G.timeScale, screen: world.downed.kind, xfer: player.xfer ? player.xfer.kind + ':' + player.xfer.phase : null, respawns: world.downed.S.respawns,
         traffic: world.traffic.cars.map((v) => ({ x: +v.pos.x.toFixed(1), z: +v.pos.z.toFixed(1) })),
         peds: peds.peds.filter((p) => p.alive).length,
         placeholders: { vehicles: !!G.vehicles.isPlaceholder, characters: !!G.characters.isPlaceholder },

@@ -91,12 +91,11 @@ function packet() {
   const car = game.mode === 'car', foot = game.mode === 'foot';
   const b = [];
   if (foot && K.sprint) b.push('A');
-  if (foot && K.wheel) b.push('LB');
   if (car && K.hand) b.push('B');
   const useTilt = car && steerMode() === 'tilt';
   const pkt = {
     q: ++seq, l: [r3(P.lx), r3(P.ly)], r: [r3(P.rx), r3(P.ry)],
-    t: [foot ? +K.aim : car ? +K.brake : 0, foot ? +K.fire : car ? +K.gas : 0],
+    t: [car ? +K.brake : 0, car ? +K.gas : 0],
     b, p: [...P.taps], d: [r3(P.dx), r3(P.dy)], w: useTilt ? r3(tilt.read(performance.now())) : null,
   };
   P.taps.clear(); P.dx = P.dy = 0;
@@ -128,7 +127,7 @@ function lookBy(dux, duy, dtMs) {
   // surface pixels -> the game's mouse pixels: the same swipe turns the view as far on any size of phone; a fast swipe
   // turns a little further than its length (so a flick gets him round), a slow one aims finely; aiming is slower
   const u = L.u, v = Math.hypot(dux, duy) / u / Math.max(dtMs, 4) * 1000;   // speed in u a second
-  const gain = (9 / u) * S.look * (1 + 0.5 * clamp((v - 120) / 400, 0, 1)) * (game.mode === 'foot' && K.aim ? 0.55 : 1);
+  const gain = (9 / u) * S.look * (1 + 0.5 * clamp((v - 120) / 400, 0, 1));
   P.dx += dux * gain; P.dy += duy * gain * 0.8;
 }
 function setStick(o) {
@@ -170,7 +169,7 @@ function onDown(e) {
   try { el.setPointerCapture(e.pointerId); } catch { /* a synthetic event has nothing to capture */ }
   // (a press also counts as a tap of its button, so a press and release that reach the game between two of its frames
   // still fires once)
-  if (kind === 'hold') { K[el.dataset.k] = true; if (el.dataset.k === 'fire') P.taps.add('RT'); el.classList.add('down'); buzz(8); }
+  if (kind === 'hold') { K[el.dataset.k] = true; el.classList.add('down'); buzz(8); }
   else if (kind === 'toggle') { K[el.dataset.k] = !K[el.dataset.k]; el.classList.toggle('on', K[el.dataset.k]); buzz(8); }
   else if (kind === 'tap') { P.taps.add(el.dataset.pad); el.classList.add('down'); buzz(10); }
   else if (kind === 'move') {
@@ -198,7 +197,7 @@ function onUp(e) {
   else if (o.kind === 'tap') o.el.classList.remove('down');
   else if (o.kind === 'move') setStick(null);
   else if (o.kind === 'steer') setSteer(null);
-  else if (o.kind === 'weapon') { clearTimeout(o.hold); o.el.classList.remove('down'); if (o.wheel) setWheelPick(null); else P.taps.add('Right'); }
+  else if (o.kind === 'weapon') { clearTimeout(o.hold); o.el.classList.remove('down'); if (o.wheel) setWheelPick(null); }
   mark(true);
 }
 // everything let go (the layout changed, the page was hidden, the connection dropped): nothing may stay held

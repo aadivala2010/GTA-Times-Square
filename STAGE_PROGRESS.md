@@ -47,8 +47,20 @@
 
 - Removed wanted and police runtime, crime reporting, police radar and stars, siren reactions, arrest and booked behavior. Ordinary traffic avoidance and the downed respawn remain.
 - `pnpm build` and `git diff --check`: passed. Browser gameplay: not verified because the user stopped browser testing.
-- Commit hash will be recorded in the next progress update.
+- Commit: `f089fec9ac98209484030c614b8ecc49ff44ce1b` (pushed to `main`).
 
 ### Remaining
 
 - Stage 1B implementation and production-build checks complete; browser gameplay remains unverified at the user's request.
+
+## Stage 1C
+
+### C1 — Player combat removal
+
+- Removed player weapon initialization, combat input and camera behavior, weapon HUD updates, weapon bindings, and weapon state from the phone controller. First-person hands now initialize empty. Walking, jumping, driving, cameras, and vehicle doors retain their existing paths.
+- `pnpm build`: passed. Browser and visual gameplay tests were not run at the user's request.
+- Commit hash will be recorded in the next progress update.
+
+### Remaining
+
+- C2: remove combat interface. C3: remove combat-only code and assets in verified cleanup commits.

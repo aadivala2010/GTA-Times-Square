@@ -4,7 +4,7 @@
 //   'Wheel' its wheel. hold: the action lasts while the key is held. where: the file that reads it.
 //   pad: the controller buttons for the same action (input.js names them: A B X Y LB RB LT RT Back Start L3 R3, the
 //   D-pad as Up Down Left Right, the sticks as LStick and RStick). The pause screen shows them beside the keys.
-export const GROUPS = ['On foot', 'In a car', 'Weapons', 'Camera', 'Time of day and display', 'Game'];
+export const GROUPS = ['On foot', 'In a car', 'Camera', 'Time of day and display', 'Game'];
 export const BINDINGS = [
   { id: 'move', group: 'On foot', keys: ['KeyW', 'KeyA', 'KeyS', 'KeyD'], pad: ['LStick'], label: 'Walk (the left stick: tilt further to go faster)', where: 'player.js' },
   { id: 'sprint', group: 'On foot', keys: ['ShiftLeft', 'ShiftRight'], pad: ['A'], hold: true, label: 'Sprint (hold), jog (tap)', where: 'player.js' },
@@ -15,12 +15,6 @@ export const BINDINGS = [
   { id: 'steer', group: 'In a car', keys: ['KeyA', 'KeyD'], pad: ['LStick'], label: 'Steer (on a phone: tilt it like a wheel)', where: 'player.js' },
   { id: 'handbrake', group: 'In a car', keys: ['Space'], pad: ['B'], hold: true, label: 'Handbrake', where: 'player.js' },
   { id: 'exit', group: 'In a car', keys: ['KeyF'], pad: ['Y'], label: 'Get out (when nearly stopped)', where: 'player.js' },
-  { id: 'aim', group: 'Weapons', keys: ['Mouse2'], pad: ['LT'], hold: true, label: 'Aim (the sniper rifle: scope)', where: 'player.js' },
-  { id: 'fire', group: 'Weapons', keys: ['Mouse0'], pad: ['RT'], label: 'Fire, punch, slash, throw', where: 'player.js' },
-  { id: 'reload', group: 'Weapons', keys: ['KeyR'], pad: ['B'], label: 'Reload', where: 'player.js' },
-  { id: 'wheel', group: 'Weapons', keys: ['KeyQ'], pad: ['LB'], hold: true, label: 'Weapon wheel: point with the mouse or the right stick, let go to equip', where: 'wheel.js' },
-  { id: 'slot', group: 'Weapons', keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8'], label: 'Fists, knife, pistol, rocket launcher, shotgun, rifle, sniper, grenades', where: 'wheel.js' },
-  { id: 'cycle', group: 'Weapons', keys: ['Wheel'], pad: ['Left', 'Right'], label: 'Next or previous weapon', where: 'wheel.js' },
   { id: 'look', group: 'Camera', keys: ['MouseMove'], pad: ['RStick'], label: 'Look; in a car, look round', where: 'player.js' },
   { id: 'view', group: 'Camera', keys: ['KeyV'], pad: ['R3'], label: 'First or third person', where: 'player.js' },
   { id: 'tod', group: 'Time of day and display', keys: ['KeyT'], label: 'Next time of day', where: 'main.js' },

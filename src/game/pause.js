@@ -173,7 +173,7 @@ export function makePause(G, world) {
       G.timeScale = 1e-6;
       canvas.style.filter = DIM; G.hud.style.opacity = '0';   // (the HUD steps aside; the H key's own setting is left alone)
       if (G.audio?.menuPause) G.audio.menuPause(true); else G.audio?.suspend?.();
-      world.hud.prompt?.('', null); world.hud.crosshair?.(false);
+      world.hud.prompt?.('', null);
       sel = 0; build(); root.classList.add('on');
       if (branded) {
         root.querySelector('.pause-location').textContent = G.level.districtAt?.(world.player.pos.x,world.player.pos.z)?.name || G.level.name;

@@ -1,7 +1,7 @@
 /* Vertical mode: the layout for a window taller than wide (src/core/vertical.js puts the class "vertical" on <html>).
    Every rule here starts with html.vertical, so landscape is exactly as before.
    For play on a monitor turned on its side, filmed with a phone, so the HUD in play keeps landscape's
-   layout: the map bottom left, the prompt top left, the weapon or speed and the wanted stars top right, the street
+   layout: the map bottom left, the prompt top left, the speed top right, the street
    name bottom right and the frame-rate counter top centre.
    It also keeps landscape's size in pixels on the same monitor turned: landscape sizes the HUD from the window's
    short side (vh) and spaces it along the long side (vw), so here every vh length becomes vw and every vw length vh.
@@ -16,11 +16,6 @@ html.vertical #hud.ts-hud #h-prompt { top: 4.2vw; }
 html.vertical #hud.ts-hud #h-location { font-size: 3.8vw; }
 /* Keep long banner titles inside a tall viewport. */
 html.vertical #hud #h-banner .t { font-size: 7em; }
-/* the sniper's sight: sized from the width */
-html.vertical #hud #h-scope { background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 43.2vw, rgba(0,0,0,.6) 44vw, #000 45.2vw); }
-html.vertical #hud #h-scope svg { width: 90vw; height: 90vw; margin: -45vw 0 0 -45vw; }
-/* the weapon wheel: within the width */
-html.vertical #hud #h-wheel { width: 70vw; height: 70vw; }
 
 /* the down screen */
 html.vertical #hud #h-end .well { left: 6vw; }

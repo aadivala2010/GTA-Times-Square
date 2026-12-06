@@ -31,7 +31,7 @@ export function makeDowned(G, world) {
     S.active = true; S.kind = 'down'; S.t = 0; S.stage = 0; S.at = { x: pl.pos.x, z: pl.pos.z };
     S.wasted = !!G.level.brand;
     if (S.wasted) hud.damageFlash(0);
-    hud.clearBanner(); hud.setVisible(false); hud.prompt('', null); hud.crosshair(false); hud.scope?.(false);
+    hud.clearBanner(); hud.setVisible(false); hud.prompt('', null);
     const where = street(pl.pos.x, pl.pos.z), hour = G.tod?.cur?.label || '';
     S.beat = 0;   // (the screen itself arrives in beats, from update)
     S.text = ['down', 'DOWN', `${where} · ${hour}`, 'Patched up and put back on the street.'];

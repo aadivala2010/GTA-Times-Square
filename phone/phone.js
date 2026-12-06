@@ -82,8 +82,8 @@ function connect() {
 }
 
 // ---- what is held -----------------------------------------------------------------------------------------------------
-const P = { lx: 0, ly: 0, rx: 0, ry: 0, dx: 0, dy: 0, taps: new Set() };
-const K = { fire: false, aim: false, gas: false, brake: false, hand: false, sprint: false, wheel: false };
+const P = { lx: 0, ly: 0, dx: 0, dy: 0, taps: new Set() };
+const K = { gas: false, brake: false, hand: false, sprint: false };
 let seq = 0, lastSend = 0, timer = 0;
 const MIN_MS = 8, BEAT_MS = 100;
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -94,7 +94,7 @@ function packet() {
   if (car && K.hand) b.push('B');
   const useTilt = car && steerMode() === 'tilt';
   const pkt = {
-    q: ++seq, l: [r3(P.lx), r3(P.ly)], r: [r3(P.rx), r3(P.ry)],
+    q: ++seq, l: [r3(P.lx), r3(P.ly)], r: [0, 0],
     t: [car ? +K.brake : 0, car ? +K.gas : 0],
     b, p: [...P.taps], d: [r3(P.dx), r3(P.dy)], w: useTilt ? r3(tilt.read(performance.now())) : null,
   };
@@ -121,11 +121,10 @@ const buzz = (p) => { if (S.buzz && started && navigator.vibrate) { try { naviga
 
 // ---- touch ------------------------------------------------------------------------------------------------------------
 const ptrs = new Map();   // pointerId -> { kind, el, x0, y0, x, y, t0, ... } in surface coordinates
-const stick = $('#stick'), knob = stick.querySelector('.knob'), weaponEl = $('.weapon'), steerKnob = $('.zone.steer .track i');
-const HOLD_MS = 230;
+const stick = $('#stick'), knob = stick.querySelector('.knob'), steerKnob = $('.zone.steer .track i');
 function lookBy(dux, duy, dtMs) {
   // surface pixels -> the game's mouse pixels: the same swipe turns the view as far on any size of phone; a fast swipe
-  // turns a little further than its length (so a flick gets him round), a slow one aims finely; aiming is slower
+  // turns a little further than its length (so a flick gets him round).
   const u = L.u, v = Math.hypot(dux, duy) / u / Math.max(dtMs, 4) * 1000;   // speed in u a second
   const gain = (9 / u) * S.look * (1 + 0.5 * clamp((v - 120) / 400, 0, 1));
   P.dx += dux * gain; P.dy += duy * gain * 0.8;
@@ -149,13 +148,6 @@ function setSteer(o) {
   const half = o.half, v = clamp((o.x - o.cx) / half, -1, 1);
   P.lx = v; steerKnob.style.transform = `translateX(${v * half}px)`;
 }
-function setWheelPick(o) {
-  const pick = $('#pick'), dot = pick.firstElementChild;
-  if (!o || !o.wheel) { P.rx = P.ry = 0; K.wheel = false; weaponEl.classList.remove('wheel'); pick.classList.remove('on'); dot.style.transform = ''; return; }
-  const R = 10 * L.u, dx = o.x - o.x0, dy = o.y - o.y0, len = Math.hypot(dx, dy), k = len > R ? R / len : 1;
-  P.rx = dx * k / R; P.ry = dy * k / R; K.wheel = true;
-  weaponEl.classList.add('wheel'); pick.classList.add('on'); pick.style.left = o.x0 + 'px'; pick.style.top = o.y0 + 'px'; dot.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
-}
 function onDown(e) {
   if (e.target.closest('input')) return;   // (the settings slider is the browser's own)
   e.preventDefault();
@@ -163,20 +155,18 @@ function onDown(e) {
   const kind = el.dataset.c; if (kind === 'act') return;   // (settings and Start act on the click, see below)
   if ($('#sheet').classList.contains('open')) return;
   const [x, y] = toUI(e.clientX, e.clientY), o = { kind, el, x0: x, y0: y, x, y, t0: performance.now(), tm: performance.now() };
-  // one thumb per stick, per slider and per weapon pick
-  for (const p of ptrs.values()) if ((kind === 'move' || kind === 'steer' || kind === 'weapon') && p.kind === kind) return;
+  // one thumb per stick or slider
+  for (const p of ptrs.values()) if ((kind === 'move' || kind === 'steer') && p.kind === kind) return;
   ptrs.set(e.pointerId, o);
   try { el.setPointerCapture(e.pointerId); } catch { /* a synthetic event has nothing to capture */ }
   // (a press also counts as a tap of its button, so a press and release that reach the game between two of its frames
   // still fires once)
   if (kind === 'hold') { K[el.dataset.k] = true; el.classList.add('down'); buzz(8); }
-  else if (kind === 'toggle') { K[el.dataset.k] = !K[el.dataset.k]; el.classList.toggle('on', K[el.dataset.k]); buzz(8); }
   else if (kind === 'tap') { P.taps.add(el.dataset.pad); el.classList.add('down'); buzz(10); }
   else if (kind === 'move') {
     // the ring is kept on the surface, so a thumb that lands at the very edge still has room to pull back
     const R = 14 * L.u; o.x0 = clamp(x, R * 0.9, L.W); o.y0 = clamp(y, R * 0.9, L.H - R * 0.6); setStick(o); learn('move');
   } else if (kind === 'steer') { const r = el.querySelector('.track').getBoundingClientRect(), a = toUI(r.left, r.top), b = toUI(r.right, r.bottom); o.cx = (a[0] + b[0]) / 2; o.half = Math.abs(b[0] - a[0]) / 2 - 6.5 * L.u; setSteer(o); }
-  else if (kind === 'weapon') { el.classList.add('down'); o.hold = setTimeout(() => { if (ptrs.get(e.pointerId) === o) { o.wheel = true; setWheelPick(o); buzz(14); mark(true); } }, HOLD_MS); }
   mark(true);
 }
 function onMove(e) {
@@ -184,10 +174,9 @@ function onMove(e) {
   e.preventDefault();
   const [x, y] = toUI(e.clientX, e.clientY), now = performance.now(), dux = x - o.x, duy = y - o.y;
   o.x = x; o.y = y;
-  if (o.kind === 'look' || (o.kind === 'hold' && o.el.dataset.look !== undefined)) { lookBy(dux, duy, now - o.tm); if (Math.hypot(x - o.x0, y - o.y0) > 8 * L.u) learn('look'); }
+  if (o.kind === 'look') { lookBy(dux, duy, now - o.tm); if (Math.hypot(x - o.x0, y - o.y0) > 8 * L.u) learn('look'); }
   else if (o.kind === 'move') setStick(o);
   else if (o.kind === 'steer') setSteer(o);
-  else if (o.kind === 'weapon') { if (!o.wheel && Math.hypot(x - o.x0, y - o.y0) > 3 * L.u) { clearTimeout(o.hold); o.wheel = true; buzz(14); } if (o.wheel) setWheelPick(o); }
   o.tm = now; mark();
 }
 function onUp(e) {
@@ -197,14 +186,13 @@ function onUp(e) {
   else if (o.kind === 'tap') o.el.classList.remove('down');
   else if (o.kind === 'move') setStick(null);
   else if (o.kind === 'steer') setSteer(null);
-  else if (o.kind === 'weapon') { clearTimeout(o.hold); o.el.classList.remove('down'); if (o.wheel) setWheelPick(null); }
   mark(true);
 }
 // everything let go (the layout changed, the page was hidden, the connection dropped): nothing may stay held
 function releaseAll() {
-  for (const o of ptrs.values()) { clearTimeout(o.hold); o.el.classList.remove('down'); }
-  ptrs.clear(); setStick(null); setSteer(null); setWheelPick(null);
-  K.fire = K.gas = K.brake = K.hand = K.sprint = K.wheel = false; P.lx = P.ly = P.rx = P.ry = 0;
+  for (const o of ptrs.values()) o.el.classList.remove('down');
+  ptrs.clear(); setStick(null); setSteer(null);
+  K.gas = K.brake = K.hand = K.sprint = false; P.lx = P.ly = 0;
   mark(true);
 }
 ui.addEventListener('pointerdown', onDown, { passive: false });
@@ -265,7 +253,6 @@ async function goFullscreen() {
 }
 
 // ---- what the game says ----------------------------------------------------------------------------------------------
-const stars = $('#stars'); stars.innerHTML = '<svg viewBox="0 0 24 24"><path d="m12 2.4 2.9 6 6.6.9-4.8 4.6 1.1 6.6-5.8-3.2-5.8 3.2 1.1-6.6L2.5 9.3l6.6-.9z"/></svg>'.repeat(5);
 function onFeedback(m) {
   if (!m) return;
   if (m.type === 'rumble') { buzz(m.pattern); return; }
@@ -273,8 +260,8 @@ function onFeedback(m) {
   const before = game.mode;
   Object.assign(game, m);
   if (typeof m.rtt === 'number') net.rtt = m.rtt;
-  // a new layout: nothing stays held across it, and the aim switch goes back to off when he is no longer on foot
-  if (game.mode !== before) { releaseAll(); if (game.mode !== 'foot') { K.aim = false; $('.btn.aim').classList.remove('on'); } }
+  // a new layout releases all held controls
+  if (game.mode !== before) releaseAll();
   refresh();
 }
 let toastTimer = 0;
@@ -290,7 +277,7 @@ function refresh() {
   const go = $('#go'), h = $('#gate-h'), p = $('#gate-p');
   if (net.denied === 'code') { h.textContent = 'Scan the code again'; p.textContent = 'This address is out of date. Scan the QR code on the game once more.'; go.style.display = 'none'; }
   else if (net.denied === 'replaced') { h.textContent = 'Another phone took over'; p.textContent = 'Only one phone plays at a time.'; go.style.display = ''; go.textContent = 'Take it back'; go.disabled = false; }
-  else if (!started) { h.textContent = 'Hold your phone sideways'; p.textContent = 'Left thumb moves. Right thumb looks and shoots. In a car, tilt the phone to steer.'; go.style.display = ''; go.textContent = 'Start'; go.disabled = false; }
+  else if (!started) { h.textContent = 'Hold your phone sideways'; p.textContent = 'Left thumb moves. Right thumb looks. In a car, tilt the phone to steer.'; go.style.display = ''; go.textContent = 'Start'; go.disabled = false; }
   else if (!linked) { h.textContent = 'Connecting'; p.textContent = 'Looking for the game on your computer. Both need to be on the same Wi-Fi.'; go.style.display = 'none'; }
   else { h.textContent = 'Waiting for the game'; p.textContent = 'Open the game on your computer. This screen changes as soon as it is there.'; go.style.display = 'none'; }
   gateNote(started ? motion.why : '');
@@ -299,12 +286,9 @@ function refresh() {
   n.querySelector('span').textContent = !net.socket?.connected ? 'Offline' : !playing ? 'Waiting' : net.rtt != null ? Math.round(net.rtt) + ' ms' : 'Connected';
   // readouts
   $('#hp i').style.width = Math.round(clamp(game.hp ?? 1, 0, 1) * 100) + '%'; $('#hp').classList.toggle('low', (game.hp ?? 1) < 0.35);
-  [...stars.children].forEach((s, i) => s.classList.toggle('on', i < (game.stars || 0)));
   $('#speed b').textContent = String(game.kmh ?? 0);
-  $('#w-name').textContent = game.wpn || 'Fists'; $('#w-ammo').textContent = game.ammo || '';
   $('.btn.car').classList.toggle('ready', !!game.canEnter); $('.btn.car').classList.toggle('dim', !game.canEnter);
   $('.btn.out').classList.toggle('ready', !!game.canExit);
-  $('.btn.reload').classList.toggle('dim', !game.gun); $('.btn.aim').classList.toggle('dim', false);
   $('#down-word').textContent = game.word || 'Wasted';
   $('#title-sub').textContent = game.title ? game.title + ' · you are the controller' : 'You are the controller';
   ui.dataset.steer = steerMode();

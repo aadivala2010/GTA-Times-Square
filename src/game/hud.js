@@ -6,11 +6,8 @@
 //            the screen's height wide and 18% tall (3:2; wave 2 made it larger and twice as far-seeing), a thin bar under it, values 3.4, body 2.4, labels 1.5, display 9 and up
 //   type     one bold condensed family from the system (Avenir Next Condensed, then DIN Condensed), two weights:
 //            600 for what you read, 700 for values, labels and display
-//   colour   paper white for what you read, one amber family for what is yours (labels,
-//            selected weapon), and a red only for harm
-//   plates   instructions sit on a dark plate with one corner cut (the map is a plain rectangle; the weapon wheel is an octagon made of
-//            the same cut corners); values in the corners carry their own shadow instead of a box
-//   quiet    what has nothing to say is not drawn: no stars or empty hands
+//   colour   paper white for what you read, one amber family for labels, and red only for harm
+//   plates   instructions sit on a dark plate with one corner cut; values in the corners carry their own shadow
 // the map shows this many metres ahead of him (and behind); across it shows 1.5 times as much each side
 export const RADAR_HALF = 116;
 // The whole map of a big level, drawn once (see radar): the same streets, alleys and blocks the plate draws for a
@@ -65,30 +62,14 @@ const CSS = `
 #h-hp.low i { background: var(--alert); }
 #h-hp::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0, transparent calc(25% - .2em), rgba(8,10,14,.95) calc(25% - .2em), rgba(8,10,14,.95) 25%); }
 
-/* bottom right: what is in his hands, or the speed */
+/* bottom right: speed */
 #h-stat { right: var(--mx); bottom: var(--my); text-align: right; transition: opacity .5s; text-shadow: var(--sh); }
-#h-stat .wpn { min-height: 1.15em; }
-#h-stat .row { display: flex; align-items: flex-end; justify-content: flex-end; gap: 1.1em; margin-top: .45em; }
-#h-stat .ico { height: 3.4em; width: 6.8em; object-fit: contain; object-position: right bottom; filter: drop-shadow(0 .1em .25em rgba(0,0,0,.8)); }
 #h-stat .big { font-size: 3.4em; letter-spacing: .02em; line-height: .86; min-height: .86em; font-weight: 700; white-space: nowrap; }
 #h-stat .big small { font-size: .56em; color: var(--dim); margin-left: .4em; letter-spacing: .06em; font-weight: 600; }
 
 /* prompts: bottom centre, above where people talk */
 #h-prompt { left: 50%; bottom: 19em; transform: translateX(-50%); font-size: 2.4em; letter-spacing: .03em; white-space: nowrap; display: flex; align-items: center; gap: .55em; background: var(--plate); padding: .28em .8em .3em .34em; clip-path: polygon(0 0, calc(100% - .5em) 0, 100% .5em, 100% 100%, 0 100%); }
 #h-prompt b { display: inline-block; min-width: 1.3em; text-align: center; background: var(--amber); color: #17130c; padding: .04em .32em; font-weight: 700; letter-spacing: .04em; }
-
-/* who is speaking, and what they say: bottom centre, never wider than the gap between the map and the weapon */
-
-#h-cross { left: 50%; top: 50%; width: 2.6em; height: 2.6em; min-width: 22px; min-height: 22px; transform: translate(-50%, -50%); }
-#h-cross i { position: absolute; background: var(--ink); box-shadow: 0 0 2px rgba(0,0,0,.8); }
-#h-cross i:nth-child(1), #h-cross i:nth-child(2) { left: 50%; width: max(2px, .2em); height: 28%; transform: translateX(-50%); } #h-cross i:nth-child(1) { top: 0; } #h-cross i:nth-child(2) { bottom: 0; }
-#h-cross i:nth-child(3), #h-cross i:nth-child(4) { top: 50%; height: max(2px, .2em); width: 28%; transform: translateY(-50%); } #h-cross i:nth-child(3) { left: 0; } #h-cross i:nth-child(4) { right: 0; }
-#h-cross.hit i { background: var(--amber); }
-#hud #h-scope { inset: 0; opacity: 0; transition: none; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 43.2vh, rgba(0,0,0,.6) 44vh, #000 45.2vh); }
-#h-scope svg { position: absolute; left: 50%; top: 50%; width: 90vh; height: 90vh; margin: -45vh 0 0 -45vh; }
-#h-scope line, #h-scope circle, #h-scope path { stroke: #0b0b0c; fill: none; stroke-width: .45; }
-#h-scope .fat { stroke-width: 1.6; }
-#h-scope .amb { stroke: #ff9a36; stroke-width: .5; }
 
 /* Banners: a title on a rule inside a dark band; a toast is the small line alone. */
 #h-banner { left: 0; right: 0; top: 26%; text-align: center; pointer-events: none; padding: 3.4em 0 3.2em; background: linear-gradient(180deg, rgba(8,10,14,0), rgba(8,10,14,.64) 26%, rgba(8,10,14,.64) 74%, rgba(8,10,14,0)); }
@@ -136,19 +117,11 @@ export function makeHud(G) {
   root.classList.toggle('ts-hud', timesSquare);
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   root.innerHTML = `
-    <div class="h" id="h-scope"><svg viewBox="-100 -100 200 200">
-      <line class="fat" x1="-96" y1="0" x2="-34" y2="0"/><line class="fat" x1="34" y1="0" x2="96" y2="0"/><line class="fat" x1="0" y1="34" x2="0" y2="96"/>
-      <line x1="-34" y1="0" x2="-5" y2="0"/><line x1="5" y1="0" x2="34" y2="0"/><line x1="0" y1="5" x2="0" y2="34"/>
-      <path class="amb" d="M-3.2 3.2 L0 0 L3.2 3.2"/>
-      <line x1="-3" y1="10" x2="3" y2="10"/><line x1="-4.5" y1="18" x2="4.5" y2="18"/><line x1="-6" y1="26" x2="6" y2="26"/>
-      <line x1="-14" y1="-2" x2="-14" y2="2"/><line x1="-24" y1="-2" x2="-24" y2="2"/><line x1="14" y1="-2" x2="14" y2="2"/><line x1="24" y1="-2" x2="24" y2="2"/>
-      <circle cx="0" cy="0" r="96"/></svg></div>
     <div class="h" id="h-dmg"></div>
     <div class="h" id="h-map"><div id="h-radar"><canvas></canvas></div><div id="h-hpw"><div id="h-hp"><i></i></div></div></div>
-    <div class="h" id="h-stat"><div class="lbl wpn"></div><div class="row"><img class="ico" alt=""><div class="big"></div></div></div>
+    <div class="h" id="h-stat"><div class="big"></div></div>
     ${timesSquare ? '<div id="h-location"><span></span><small></small></div>' : ''}
     <div class="h" id="h-prompt"></div>
-    <div class="h" id="h-cross"><i></i><i></i><i></i><i></i></div>
     <div class="h" id="h-banner"><div class="t"></div><div class="s"></div></div>
     <div class="h" id="h-end"><div class="band"></div><div class="rule"></div><div class="well"><span class="word"></span></div><div class="meta"><div class="lbl"></div><div class="ln"></div></div></div>
     <div class="h" id="h-fade"></div>
@@ -158,13 +131,13 @@ export function makeHud(G) {
       ${G.level.brand ? `<div class="ts-start"><button type="button">Enter Times Square <span aria-hidden="true">›</span></button></div>` : `<div class="keys">${TITLE_KEYS.map((id) => { const b = BINDINGS.find((x) => x.id === id); return `<b>${capsOf(b).join(' / ')}</b><span>${b.label}</span>`; }).join('')}</div>
       <div class="go">Click to roam free</div>`}</div>`;
   const $ = (id) => root.querySelector(id);
-  const el = { statBox: $('#h-stat'), stat: $('#h-stat .big'), wpn: $('#h-stat .wpn'), ico: $('#h-stat .ico'),
-    scope: $('#h-scope'), hp: $('#h-hp i'), hpBar: $('#h-hp'), hpw: $('#h-hpw'), map: $('#h-map'),
-    prompt: $('#h-prompt'), cross: $('#h-cross'), banner: $('#h-banner'), bT: $('#h-banner .t'), bS: $('#h-banner .s'), radar: $('#h-radar canvas'), radarBox: $('#h-radar'), dmg: $('#h-dmg'), title: $('#h-title'),
+  const el = { statBox: $('#h-stat'), stat: $('#h-stat .big'),
+    hp: $('#h-hp i'), hpBar: $('#h-hp'), hpw: $('#h-hpw'), map: $('#h-map'),
+    prompt: $('#h-prompt'), banner: $('#h-banner'), bT: $('#h-banner .t'), bS: $('#h-banner .s'), radar: $('#h-radar canvas'), radarBox: $('#h-radar'), dmg: $('#h-dmg'), title: $('#h-title'),
     end: $('#h-end'), endWord: $('#h-end .word'), endLbl: $('#h-end .meta .lbl'), endLn: $('#h-end .meta .ln'), fade: $('#h-fade') };
   const ctx = el.radar.getContext('2d');
-  let bannerUntil = 0, hitUntil = 0, dmg = 0, shown = false, armed = false, inCar = false;
-  el.banner.style.opacity = 0; el.cross.style.opacity = 0; el.prompt.style.opacity = 0; el.scope.style.display = 'none'; el.ico.style.display = 'none';
+  let bannerUntil = 0, dmg = 0, shown = false, inCar = false;
+  el.banner.style.opacity = 0; el.prompt.style.opacity = 0;
 
   const location = $('#h-location');
   let locationUntil = 0, nextLocationCheck = 0;
@@ -189,19 +162,12 @@ export function makeHud(G) {
   const show = (e, v) => { e.style.opacity = v ? 1 : 0; };
   const api = {
     el,
-    setVisible(v) { shown = !!v; show(el.map, v); show(el.statBox, v && (armed || inCar)); if (!v) location?.classList.remove('on'); else if (location) locationUntil = G.time.t + 5; },
+    setVisible(v) { shown = !!v; show(el.map, v); show(el.statBox, v && inCar); if (!v) location?.classList.remove('on'); else if (location) locationUntil = G.time.t + 5; },
     showTitle(v) { el.title.style.display = v ? 'flex' : 'none'; },
     onStart(fn) { el.title.addEventListener('click', fn); },
     stat(main, small) { const h = main + (small ? `<small>${small}</small>` : ''); if (h !== api._stat) { api._stat = h; el.stat.innerHTML = h; } inCar = small === 'km/h'; root.classList.toggle('in-car', inCar); },   // (in-car: only vertical.css reads it)
-    // what is in the hands (blank in a car), with its outline drawn from the model
-    weapon(name, icon) { if (name !== api._wpn) { api._wpn = name; el.wpn.textContent = name || ''; } armed = !!name && !/^fists$/i.test(name); if (icon !== api._ico) { api._ico = icon; if (icon) el.ico.src = icon; el.ico.style.display = icon ? 'block' : 'none'; } },
-    scope(v) { el.scope.style.opacity = v ? 1 : 0; el.scope.style.display = v ? 'block' : 'none'; },                                                   // the sniper's sight: a dark surround and a reticle
     health(f) { f = Math.max(0, Math.min(1, f)); el.hp.style.width = Math.round(f * 100) + '%'; el.hpBar.classList.toggle('low', f < 0.35); },
     prompt(key, text) { if (!text) { el.prompt.style.opacity = 0; return; } const h = `<b>${key}</b>${text}`; if (h !== api._prompt) { api._prompt = h; el.prompt.innerHTML = h; } el.prompt.style.opacity = 1; },
-    crosshair(v) { el.cross.style.opacity = v ? 0.9 : 0; },
-    // vertical mode: the crosshair goes where the aim ray meets the picture (x, y as shares of the window); null puts it back
-    crosshairAt(x, y) { if (x == null) { el.cross.style.left = el.cross.style.top = ''; return; } el.cross.style.left = (x * 100).toFixed(3) + '%'; el.cross.style.top = (y * 100).toFixed(3) + '%'; },
-    hitMarker() { hitUntil = G.time.t + 0.15; },
     damageFlash(intensity = 1) { dmg = intensity; },
     banner(title, sub, seconds = 4) { el.bT.textContent = title; el.bS.textContent = sub || ''; el.banner.classList.toggle('toast', !title); el.banner.style.opacity = 1; bannerUntil = seconds > 0 ? G.time.t + seconds : Infinity; },
     clearBanner() { el.banner.style.opacity = 0; bannerUntil = 0; },
@@ -285,10 +251,8 @@ export function makeHud(G) {
     },
     update(dt) {
       if (bannerUntil && G.time.t > bannerUntil) api.clearBanner();
-      el.cross.classList.toggle('hit', G.time.t < hitUntil);
       dmg = Math.max(0, dmg - dt * 1.5); el.dmg.style.opacity = dmg;
-      // quiet when there is nothing to say: empty hands on foot show nothing in the corner
-      if (shown) el.statBox.style.opacity = armed || inCar ? 1 : 0;
+      if (shown) el.statBox.style.opacity = inCar ? 1 : 0;
     },
   };
   return api;

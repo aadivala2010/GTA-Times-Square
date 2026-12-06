@@ -59,8 +59,14 @@
 
 - Removed player weapon initialization, combat input and camera behavior, weapon HUD updates, weapon bindings, and weapon state from the phone controller. First-person hands now initialize empty. Walking, jumping, driving, cameras, and vehicle doors retain their existing paths.
 - `pnpm build`: passed. Browser and visual gameplay tests were not run at the user's request.
+- Commit: `7b395e6e1df51ad5dcecaef19c83bce0a6efa391` (pushed to `main`).
+
+### C2 — Combat interface removal
+
+- Removed desktop weapon, scope, crosshair, and hit-marker elements and their styling, plus the phone's fire, aim, reload, weapon selection, ammunition, and stale wanted-star controls. Kept driving readouts, health, map, prompts, and phone movement controls.
+- `pnpm build` and `git diff --check`: passed. Browser and visual gameplay tests were not run at the user's request.
 - Commit hash will be recorded in the next progress update.
 
 ### Remaining
 
-- C2: remove combat interface. C3: remove combat-only code and assets in verified cleanup commits.
+- C3: remove combat-only code and assets in verified cleanup commits.

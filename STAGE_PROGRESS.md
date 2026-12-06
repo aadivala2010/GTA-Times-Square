@@ -48,4 +48,4 @@
 - The user requested that weapons, killing, crime, wanted levels, police pursuits, and arrests remain part of Manhattan Drive. The earlier B3 removal (`f089fec9ac98209484030c614b8ecc49ff44ce1b`) and C1/C2/C3a removals (`7b395e6e1df51ad5dcecaef19c83bce0a6efa391`, `3939706f0a0064efab06ec93f4b5c13bbb226a57`, `d0a735e95b82b59742b9607eb8854d4b9d51f063`) are superseded.
 - Restored those systems from the last committed free-roam version. The mission-free title/roam lifecycle and Stage 1A pedestrian and traffic defaults remain in place.
 - `pnpm build` and `git diff --cached --check`: passed. Browser and visual gameplay tests were not run at the user's request.
-- Restoration commit hash will be recorded in the next progress update.
+- Restoration commit: `e7721e9363201e1bb3a9f594b273b21334b3dd10` (pushed to `main`).

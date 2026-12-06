@@ -15,13 +15,15 @@
 
 - Effective Times Square default changed from 420 to 210 by halving the level count in `makePeds()`; explicit `?peds=` overrides remain authoritative.
 - `pnpm build`: passed; `git diff --check`: passed. Browser gameplay was not run at the user's request.
-- Commit hash will be recorded in the next progress update.
+- Commit: `1885386bba91be3183ba76935e30c2b7dd5f1088` (pushed to `main`).
 
 ### A3 — Traffic
 
-- Pending. Effective Times Square default target: 11; explicit `?traffic=` overrides remain authoritative.
+- Effective Times Square moving traffic default changed from 22 to 11 by halving the level count in `makeTraffic()`; explicit `?traffic=` overrides remain authoritative.
+- `pnpm build`: passed; `git diff --check`: passed. Browser gameplay was not run at the user's request.
+- Commit hash will be recorded after committing.
 
 ### Remaining
 
-- Finish A3, build it, commit and push it to `main`.
+- Record the A3 commit hash in this file after its push.
 - Runtime performance comparison awaits permission to run browser gameplay tests.

@@ -26,7 +26,7 @@ export function makeTraffic(G, world) {
   const cars = [], recs = [], wrecks = [];
   // a level may set its own population, mix of cars and opening scene (level.traffic), and mark streets one-way (street.oneway)
   const LT = G.level?.traffic || {}, TYPES = LT.types || TYPES0;
-  const want = G.params.traffic !== undefined ? Number(G.params.traffic) : LT.count ?? 15;
+  const want = G.params.traffic !== undefined ? Number(G.params.traffic) : Math.round((LT.count ?? 15) * 0.5);
   if (!(want > 0) || !G.vehicles?.spawn || !G.level) return { cars, update() {} };
   const level = G.level, P = level.playable, rng = world.rng.fork('traffic');
   const _dir = new THREE.Vector3(), _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 };

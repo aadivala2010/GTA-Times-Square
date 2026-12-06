@@ -98,10 +98,10 @@ export function makePhone(G) {
       const was = api.connected; api.connected = p.controller > 0;
       if (api.connected && !was) {
         try { localStorage.setItem('runoff.phone.used', '1'); } catch { /* fine */ } used = true;
-        const w = world(); if (w && w.mission.phase !== 'title') w.hud.toast('Phone connected');
+        const w = world(); if (w && w.session.phase !== 'title') w.hud.toast('Phone connected');
         if (api.panel) closeAt = performance.now() + 1300;   // (the panel shows "connected" for a moment, then gets out of the way)
         lastSent = '';
-      } else if (!api.connected && was) { I.remote.drop(); api.rtt = null; const w = world(); if (w && w.mission.phase !== 'title') w.hud.toast('Phone disconnected'); }
+      } else if (!api.connected && was) { I.remote.drop(); api.rtt = null; const w = world(); if (w && w.session.phase !== 'title') w.hud.toast('Phone disconnected'); }
       paintPanel();
     });
     socket.on('disconnect', () => { api.connected = false; I.remote.drop(); paintPanel(); });
@@ -130,7 +130,7 @@ export function makePhone(G) {
   function state() {
     const w = world(); if (!w) return { type: 'state', mode: 'title' };
     const pl = w.player, title = G.level.brand?.name || document.title;
-    if (w.mission.phase === 'title') return { type: 'state', mode: 'title', title };
+    if (w.session.phase === 'title') return { type: 'state', mode: 'title', title };
     if (w.pause.active) return { type: 'state', mode: 'menu', title };
     const kmh = pl.mode === 'car' && pl.vehicle ? Math.round(Math.abs(pl.vehicle.speed) * 3.6) : 0;
     const base = { type: 'state', hp: +(pl.health / 100).toFixed(2), stars: w.wanted.level, title };
@@ -148,14 +148,14 @@ export function makePhone(G) {
     const now = performance.now(), w = world();
     if (hit(I, 'phone')) api.toggle();
     if (closeAt && now > closeAt) { closeAt = 0; api.close(); }
-    hint.classList.toggle('on', !!w && w.mission.phase === 'title' && !api.panel);
+    hint.classList.toggle('on', !!w && w.session.phase === 'title' && !api.panel);
     if (!socket || !socket.connected) return;
     if (w) {
       const pl = w.player;
       if (pl.shotsFired !== shots) { if (pl.shotsFired > shots && I.usingPhone) rumble([12]); shots = pl.shotsFired; }
       if (pl.health < hp - 3) rumble([35]); hp = pl.health;
       // a phone can start the game, but a browser only lets sound begin after a click or a key on this page
-      const mute = !!G.audio && G.audio.unlocked === false && api.connected && w.mission.phase !== 'title';
+      const mute = !!G.audio && G.audio.unlocked === false && api.connected && w.session.phase !== 'title';
       if (mute !== soundAsked) { soundAsked = mute; sound.classList.toggle('on', mute); }
     }
     if (!api.connected) return;

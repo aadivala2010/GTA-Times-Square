@@ -41,11 +41,11 @@ export function makeDowned(G, world) {
     hud.clearBanner(); hud.setVisible(false); hud.prompt('', null); hud.crosshair(false); hud.scope?.(false);
     const where = street(pl.pos.x, pl.pos.z), hour = G.tod?.cur?.label || '';
     S.beat = 0;   // (the screen itself arrives in beats, from update)
-    S.text = kind === 'down' ? ['down', 'DOWN', `${where} · ${hour}`, inMission ? `${world.mission.data.title} · failed` : 'Patched up and put back on the street.']
-      : ['booked', 'BOOKED', `Port Meridian Police · ${where}`, inMission ? `${world.mission.data.title} · failed` : 'Held, charged and released. Nobody is looking for you now.'];
+    S.text = kind === 'down' ? ['down', 'DOWN', `${where} · ${hour}`, inMission ? 'Try again' : 'Patched up and put back on the street.']
+      : ['booked', 'BOOKED', `Port Meridian Police · ${where}`, inMission ? 'Try again' : 'Held, charged and released. Nobody is looking for you now.'];
     if (G.level.brand) {
       S.text[1] = kind === 'down' ? 'wasted' : 'busted';
-      S.text[3] = inMission ? world.mission.data.title : '';
+      S.text[3] = '';
     }
     G.events.emit('screen', { kind });
   }
@@ -96,7 +96,7 @@ export function makeDowned(G, world) {
       if (S.beat === 2 && t >= T_META) { S.beat = 3; hud.endMeta(); }
       if (S.inMission) { if (S.stage === 0 && t > T_HINT) { S.stage = 1; hud.endHint('ENTER', 'Try again'); } return; }
       if (S.stage === 0 && t >= timing.hold) S.stage = 1;
-      if (S.stage === 1) { const k = Math.min(1, (t - timing.hold) / timing.fade); hud.fade(ease(k)); if (k >= 1) { S.stage = 2; respawn(); restore(); hud.endOff(); world.mission.resume(); hud.setVisible(true); } }
+      if (S.stage === 1) { const k = Math.min(1, (t - timing.hold) / timing.fade); hud.fade(ease(k)); if (k >= 1) { S.stage = 2; respawn(); restore(); hud.endOff(); hud.setVisible(true); } }
       else if (S.stage === 2) { const k = Math.min(1, (t - timing.hold - timing.fade - BLACK) / BACK); hud.fade(1 - ease(k)); if (k >= 1) { hud.fade(0); S.active = false; S.kind = null; world.player.enabled = true; } }
     },
   };

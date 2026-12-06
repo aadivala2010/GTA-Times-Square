@@ -104,7 +104,7 @@ export function makePause(G, world) {
     { id: 'fps', label: 'Frame rate counter', value: () => (meterOn ? 'On' : 'Off'), act: () => setMeter(!meterOn), adjust: () => setMeter(!meterOn) },
     // the QR code that connects a phone as the controller (src/phone/link.js; only where the dev server's relay is running)
     { id: 'phone', label: 'Phone controller', when: () => !!G.phone?.available, value: () => (G.phone.connected ? 'Connected' : G.phone.panel ? 'Scan the code' : 'Show the code'), act: () => G.phone.toggle() },
-    { id: 'restart', label: 'Restart', value: () => (world.mission?.phase === 'playing' || world.mission?.failedIn === 'mission' ? 'the mission' : 'free roam'), act: () => { api.restarting = true; world.mission?.restart?.(world.mission.phase === 'playing' || undefined); } },
+    { id: 'restart', label: 'Restart', value: () => 'free roam', act: () => { api.restarting = true; world.session.restart(); } },
   ];
   let items = [], sel = 0, openedAt = 0, saved = { timeScale: 1, t: 0, filter: '' };
   function build() {
@@ -133,7 +133,7 @@ export function makePause(G, world) {
     if (api.active) paint();
   }
   // pausing is for when he is out in the world (or on the DOWN / BOOKED screens); not over the title screen
-  const allowed = () => !!world.mission && world.mission.phase !== 'title' && !api.restarting;
+  const allowed = () => world.session?.phase === 'roam' && !api.restarting;
 
   // ---- frame rate, from the time between game frames (the game loop runs once per requestAnimationFrame), never while
   // paused or hidden. (Measured in the game's own update rather than a second animation-frame loop: an extra loop makes
@@ -227,7 +227,7 @@ export function makePause(G, world) {
     },
   };
   // the mouse let go (Escape while it was locked, switching windows): pause
-  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !api.active && world.mission?.live !== undefined && allowed() && world.player?.enabled !== undefined) api.pause(); });
+  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !api.active && allowed() && world.player?.enabled !== undefined) api.pause(); });
   root.addEventListener('click', (e) => { if (e.target === root) { /* (a click on the dimmed picture does nothing) */ } });
   return api;
 }

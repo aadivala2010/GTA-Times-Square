@@ -75,7 +75,7 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
     return false;
   }
   function crime(kind, pos) {
-    if (!world.mission.live) return;
+    if (!world.session.live) return;
     if (kind === 'gunfire') { if (witness(pos, 45)) world.wanted.atLeast(1, 'shots fired'); }
     else if (kind === 'assault') world.wanted.atLeast(1, 'assault');
     else if (kind === 'explosion') { if (witness(pos, 70)) world.wanted.atLeast(2, 'explosion'); }

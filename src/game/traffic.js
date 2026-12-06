@@ -400,7 +400,7 @@ export function makeTraffic(G, world) {
       for (const a of world.actors) if (a.kind === 'cop' && a.alive) people.push(a.char.pos.x, a.char.pos.z, 1.2, 2.3);
       // a camera that is not the player's (title screen, fixed shots) standing in the road is given room like a person
       const cam = G.camera.position;
-      if ((world.mission?.phase === 'title' || G.shots?.active) && cam.y < 2.6) people.push(cam.x, cam.z, 4.5, 1.6);
+      if ((world.session?.phase === 'title' || G.shots?.active) && cam.y < 2.6) people.push(cam.x, cam.z, 4.5, 1.6);
 
       for (let i = recs.length - 1; i >= 0; i--) {
         const t = recs[i], v = t.v;

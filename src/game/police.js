@@ -204,7 +204,7 @@ export function makePolice(G, world) {
       if (hit) pl.damage(14, o);
     }
     // Arrest: an officer right beside a player who is on foot and not fighting.
-    if (pl.mode === 'foot' && !hostile && d < 2.3) { o.arrestT += dt; if (o.arrestT > 1.2) world.mission.fail('arrested'); } else o.arrestT = Math.max(0, o.arrestT - dt);
+    if (pl.mode === 'foot' && !hostile && d < 2.3) { o.arrestT += dt; if (o.arrestT > 1.2) world.session.fail('arrested'); } else o.arrestT = Math.max(0, o.arrestT - dt);
   }
 
   return {
@@ -217,7 +217,7 @@ export function makePolice(G, world) {
     },
     update(dt) {
       const w = world.wanted;
-      if (w.level > 0 && world.mission.live) {
+      if (w.level > 0 && world.session.live) {
         spawnCooldown -= dt;
         if (units.filter((u) => u.state !== 'leave').length < w.desiredUnits() && spawnCooldown <= 0) { if (spawnUnit()) spawnCooldown = units.length <= 1 ? 2.5 : 7; else spawnCooldown = 1; }
       } else spawnCooldown = 5;
@@ -228,7 +228,7 @@ export function makePolice(G, world) {
       if (w.level > 0 && pl.mode === 'car' && Math.abs(pl.vehicle.speed) < 1.2) {
         const close = units.some((u) => u.state !== 'leave' && Math.hypot(u.v.pos.x - pl.pos.x, u.v.pos.z - pl.pos.z) < 5.5 && Math.abs(u.v.speed) < 2);
         arrestCar = close && w.seen ? arrestCar + dt : Math.max(0, arrestCar - dt * 2);
-        if (arrestCar > 3.5) world.mission.fail('arrested');
+        if (arrestCar > 3.5) world.session.fail('arrested');
       } else arrestCar = 0;
     },
     clear() { for (const u of [...units]) removeUnit(u); },

@@ -27,3 +27,17 @@
 
 - Stage 1A implementation and production-build checks are complete. Browser gameplay verification and runtime performance measurement remain unperformed at the user's request.
 - Runtime performance comparison awaits permission to run browser gameplay tests.
+
+## Stage 1B
+
+### B1 — Free-roam lifecycle
+
+- Added `world.session` with title and roam phases, title start, controller start, autostart, restart, player/HUD activation, and the existing attract camera.
+- Migrated pause, traffic, phone, wheel, weapons, police, and downed lifecycle consumers. The old mission runner remains initialized only until B2 removes it.
+- `pnpm build` and `git diff --check`: passed. Browser gameplay: not verified because the user stopped browser testing.
+- Commit hash will be recorded in the next progress update.
+
+### Remaining
+
+- B2: remove the unused mission runtime and mission-only UI/audio.
+- B3: remove wanted and police systems and their consumers.

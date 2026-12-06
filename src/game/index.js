@@ -58,6 +58,31 @@ export async function create(G) {
     try { world.parkedCars.push(G.vehicles.spawn(pc.type, { x: pc.x, z: pc.z, heading: pc.heading, color: pc.color, parked: true })); } catch (e) { console.error('[game] parked car failed: ' + (e && e.stack || e)); break; }
   }
   world.player = makePlayer(G, world);
+  world.session = {
+    phase: 'title',
+    get live() { return this.phase === 'roam' && !world.downed?.active; },
+    roam() {
+      if (this.phase !== 'title') return;
+      this.phase = 'roam';
+      world.player.enabled = true;
+      world.hud.showTitle(false);
+      world.hud.setVisible(true);
+      world.hud.objective('');
+      G.events.emit('mission', { phase: 'roam' }); // Keep legacy audio until B2 removes it.
+    },
+    fail(kind) {
+      if (!this.live) return;
+      world.player.enabled = false;
+      world.downed?.start(kind === 'arrested' ? 'booked' : 'down', false);
+    },
+    restart() {
+      const url = new URL(location.href);
+      for (const key of ['mission', 'step', 'shot', 'show']) url.searchParams.delete(key);
+      url.searchParams.set('autostart', '1');
+      if (G.tod) url.searchParams.set('tod', G.tod.name);
+      location.assign(url.href);
+    },
+  };
   world.wanted = makeWanted(G, world);
   world.mission = makeMission(G, world, freeRoam);
   world.wheel = makeWheel(G, world);
@@ -66,7 +91,7 @@ export async function create(G) {
   world.peds = makePeds(G, world);
   world.pause = makePause(G, world);
   try { world.traffic = makeTraffic(G, world); } catch (e) { console.error('[game] traffic failed: ' + (e && e.stack || e)); world.traffic = { cars: [], update() {} }; }
-  const { player, wanted, mission, police, peds, hud } = world;
+  const { player, wanted, session, police, peds, hud } = world;
 
   // ---- audio wiring ------------------------------------------------------------------------
   // The audio module voices engines, tyres, sirens, footsteps, the ambience bed and the score by
@@ -75,22 +100,22 @@ export async function create(G) {
   // ---- start -------------------------------------------------------------------------------
   // The game is free roam: the title screen, then out into the city.
   hud.setVisible(false);
-  const begin = () => { G.input.lock(); G.audio?.unlock(); mission.roam(); };
+  const begin = () => { G.input.lock(); G.audio?.unlock(); session.roam(); };
   hud.onStart(() => { begin(); if (G.level.brand) G.audio?.ui?.('menuSelect'); });
-  document.getElementById('game').addEventListener('click', () => { if (mission.phase !== 'title') G.input.lock(); });
-  if (G.params.autostart || G.testMode) { hud.showTitle(false); if (G.params.autostart) { mission.roam(); G.audio?.unlock(); } }
-  G.events.on('tod', (e) => { if (mission.phase !== 'title') hud.toast(e.label); });
-  G.events.on('weather', (e) => { if (mission.phase !== 'title' && e) hud.toast(e.label); });   // Rain / Clear (src/core/tod.js, key Y)
+  document.getElementById('game').addEventListener('click', () => { if (session.phase !== 'title') G.input.lock(); });
+  if (G.params.autostart || G.testMode) { hud.showTitle(false); if (G.params.autostart) { session.roam(); G.audio?.unlock(); } }
+  G.events.on('tod', (e) => { if (session.phase !== 'title') hud.toast(e.label); });
+  G.events.on('weather', (e) => { if (session.phase !== 'title' && e) hud.toast(e.label); });   // Rain / Clear (src/core/tod.js, key Y)
 
   // ---- fixed camera scenarios for comparison shots -------------------------------------------
   // Put a vehicle in motion along its heading (for staged shots).
   const setSpeed = (v, s) => { v.parked = false; v.speed = s; if (v.ph) { v.ph.vx = s; v.ph.vy = 0; v.ph.r = 0; } v.vel.set(Math.sin(v.heading) * s, 0, Math.cos(v.heading) * s); v.group.rotation.y = v.heading; };
   G.shots.register('player', { async setup() {
-    if (mission.phase === 'title') mission.roam();
+    if (session.phase === 'title') session.roam();
     G.shots.active = null; player.snapCamera?.(); G.shots.active = 'player';
   } });
   G.shots.register('chase', { async setup() {
-    if (mission.phase === 'title') mission.roam();
+    if (session.phase === 'title') session.roam();
     G.shots.active = null;
     const v = G.vehicles.list.find(c => c.type === 'supercar'), loop = G.level.anchors?.chase_loop;
     if (!v || !loop) return;
@@ -128,17 +153,17 @@ export async function create(G) {
       if (world.pause.update()) return;
       // the title screen: A or Menu on a controller starts, like a click (the browser does not count a controller as a
       // gesture, so sound starts at the first click or key)
-      if (mission.phase === 'title' && !G.testMode && (G.input.padHit('A') || G.input.padHit('Start'))) { begin(); if (G.level.brand) G.audio?.ui?.('menuSelect'); }
-      mission.update(dt);
+      if (session.phase === 'title' && !G.testMode && (G.input.padHit('A') || G.input.padHit('Start'))) { begin(); if (G.level.brand) G.audio?.ui?.('menuSelect'); }
       world.wheel.update(G.time.realDt ?? dt);   // (before the player: while it is up the mouse belongs to it)
       world.downed.update(G.time.realDt ?? dt);
       player.update(dt);
+      if (!player.alive) session.fail('killed');
       peds.update(dt);
       world.traffic.update(dt);
       police.update(dt);
       wanted.update(dt, police.eyes());
       G.audio?.setListener?.(G.camera);
-      if (mission.phase === "title" && !G.shots.active) attract(dt); else player.updateCamera(dt);
+      if (session.phase === 'title' && !G.shots.active) attract(dt); else player.updateCamera(dt);
       if (hit(G.input, "hud")) { hudHidden = !hudHidden; G.hud.style.visibility = hudHidden ? "hidden" : "visible"; }
       // HUD
       const sub = wanted.level === 0 ? '' : wanted.seen ? 'Police have eyes on you' : wanted.evading ? 'Out of sight' : '';
@@ -147,7 +172,7 @@ export async function create(G) {
       if (player.mode === 'car') { hud.stat(String(Math.round(Math.abs(player.vehicle.speed) * 3.6)), 'km/h'); hud.weapon('', null); } else { const a = player.weapons.ammoText(), w = player.weapons.cur; hud.stat(a[0], a[1]); hud.weapon(w.name, w.id === 'fists' ? null : world.wheel.icons[w.id]); }
       if (G.time.frame % 3 === 0) {
         const blips = police.units.filter((u) => u.state !== 'leave').map((u) => ({ x: u.v.pos.x, z: u.v.pos.z, kind: 'police' }));
-        const mp = mission.markedPos(); if (mp) blips.push({ x: mp.x, z: mp.z, kind: 'target' });
+        const mp = world.mission.markedPos(); if (mp) blips.push({ x: mp.x, z: mp.z, kind: 'target' });
         const st = G.level.store?.door; if (st) blips.push({ x: st.x, z: st.z, kind: 'store' });
         const lc = player.lastCar; if (lc && player.mode === 'foot' && !lc.wrecked && !lc.removed) blips.push({ x: lc.pos.x, z: lc.pos.z, heading: lc.heading, kind: 'car' });
         // The map turns with the camera, on foot and in a car alike (following the car's heading in a car made
@@ -160,13 +185,12 @@ export async function create(G) {
     },
     // What the automated playthrough reads. Positions come straight from the scene objects.
     debugState() {
-      const rob = mission.cast.get('robber').actor, car = mission.cast.get('getaway').vehicle;
       return {
-        phase: mission.phase, tod: G.tod?.name, step: mission.step?.id || null, fail: mission.failReason, wanted: wanted.level, peak: wanted.peak, seen: wanted.seen, unseenFor: +wanted.unseenFor.toFixed(2),
+        phase: session.phase, tod: G.tod?.name, step: null, fail: null, wanted: wanted.level, peak: wanted.peak, seen: wanted.seen, unseenFor: +wanted.unseenFor.toFixed(2),
         player: { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2), mode: player.mode, health: Math.round(player.health), ammo: player.ammo, yaw: +player.yaw.toFixed(4), pitch: +player.pitch.toFixed(4), alive: player.alive, shots: player.shotsFired, fp: player.fp, weapon: player.weapons.cur.id, reserve: player.reserve === Infinity ? 'unlimited' : player.reserve },
         wheel: world.wheel.open, timeScale: G.timeScale, screen: world.downed.kind, xfer: player.xfer ? player.xfer.kind + ':' + player.xfer.phase : null, respawns: world.downed.S.respawns,
-        robber: { x: +rob.char.pos.x.toFixed(2), y: +rob.char.pos.y.toFixed(2), z: +rob.char.pos.z.toFixed(2), alive: rob.alive, active: rob.active },
-        car: { x: +car.pos.x.toFixed(2), z: +car.pos.z.toFixed(2), speed: +car.speed.toFixed(2), heading: +car.heading.toFixed(3) },
+        robber: null,
+        car: null,
         cops: police.units.map((u) => ({ x: +u.v.pos.x.toFixed(1), z: +u.v.pos.z.toFixed(1), speed: +u.v.speed.toFixed(1), state: u.state })),
         traffic: world.traffic.cars.map((v) => ({ x: +v.pos.x.toFixed(1), z: +v.pos.z.toFixed(1) })),
         officers: police.officers.length, peds: peds.peds.filter((p) => p.alive).length,

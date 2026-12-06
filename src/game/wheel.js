@@ -84,7 +84,7 @@ export function makeWheel(G, world) {
     open: false, sel: 0, vx: 0, vy: 0, el: root, key: WHEEL_KEY,
     slotFor(dx, dy) { return ((Math.round(Math.atan2(dx, -dy) / STEP) % N) + N) % N; },   // which panel a mouse direction points at
     update(realDt) {
-      const I = G.input, canUse = pl.mode === 'foot' && pl.alive && pl.enabled && world.mission.live && !pl.xfer;
+      const I = G.input, canUse = pl.mode === 'foot' && pl.alive && pl.enabled && world.session.live && !pl.xfer;
       const want = canUse && held(I, 'wheel');
       if (want && !api.open) { hint.textContent = I.usingPhone ? 'LET GO TO EQUIP' : I.usingPad ? 'RELEASE LB' : 'RELEASE ' + WHEEL_KEY.replace(/^Key/, ''); api.open = true; api.sel = list.indexOf(W.cur); api.vx = api.vy = 0; root.classList.add('open'); canvas.style.filter = DIM; W.scoped = false; if (round) G.audio?.wheel?.(true); paint(true); }
       else if (!want && api.open) { api.open = false; root.classList.remove('open'); canvas.style.filter = ''; if (round) G.audio?.wheel?.(false); if (canUse) W.equip(list[api.sel].id); }

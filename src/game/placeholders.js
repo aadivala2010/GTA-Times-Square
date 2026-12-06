@@ -87,16 +87,14 @@ export function makePlaceholderCharacters(G) {
     const mat = new THREE.MeshStandardMaterial({ color: tint[kind] ?? 0x777777, roughness: 0.8 });
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 1.0, 6, 12), mat); body.position.y = 0.78; body.castShadow = true;
     const headM = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: kind === 'robber' ? 0x111111 : 0xc49a7a, roughness: 0.7 })); headM.position.y = 1.66; headM.castShadow = true;
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.22), new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.4 })); gun.position.set(0.22, 1.35, 0.35); gun.visible = kind !== 'ped';
-    group.add(body, headM, gun);
+    group.add(body, headM);
     group.position.set(o.x ?? 0, G.groundY(o.x ?? 0, o.z ?? 0), o.z ?? 0); group.rotation.y = o.heading ?? 0;
     G.scene.add(group);
     const c = {
-      kind, group, pos: group.position, heading: o.heading ?? 0, height: 1.8, radius: 0.35, hasGun: kind !== 'ped', state: 'normal', motion: { speed: 0, aiming: false, pitch: 0 },
-      setMotion(m) { Object.assign(c.motion, m); gun.position.y = c.motion.aiming ? 1.5 : 1.1; },
+      kind, group, pos: group.position, heading: o.heading ?? 0, height: 1.8, radius: 0.35, state: 'normal', motion: { speed: 0, aiming: false, pitch: 0 },
+      setMotion(m) { Object.assign(c.motion, m); },
       play(name) { if (name === 'die') c.setState('dead'); },
       setState(s) { c.state = s; group.visible = s !== 'hidden' && s !== 'driving'; if (s === 'dead') { group.rotation.x = -Math.PI / 2; group.position.y = G.groundY(group.position.x, group.position.z) + 0.25; } else group.rotation.x = 0; },
-      muzzle(out) { const h = c.heading; return out.set(c.pos.x + Math.sin(h) * 0.5 + Math.cos(h) * 0.2, c.pos.y + 1.5, c.pos.z + Math.cos(h) * 0.5 - Math.sin(h) * 0.2); },
       head(out) { return out.set(c.pos.x, c.pos.y + 1.66, c.pos.z); },
     };
     list.push(c); return c;
@@ -105,6 +103,6 @@ export function makePlaceholderCharacters(G) {
     isPlaceholder: true, list, spawn,
     remove(c) { const i = list.indexOf(c); if (i >= 0) list.splice(i, 1); G.scene.remove(c.group); },
     update() { for (const c of list) if (c.state !== 'dead') c.group.rotation.y = c.heading; },
-    createFirstPersonRig() { const group = new THREE.Group(); const gun = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.13, 0.2), new THREE.MeshStandardMaterial({ color: 0x15171a, metalness: 0.8, roughness: 0.35 })); gun.position.set(0.16, -0.16, -0.42); group.add(gun); group.traverse((o) => o.layers.set(2)); return { group, setAim(a) { gun.position.x = a ? 0 : 0.16; }, fire() {}, update() {} }; },
+    createFirstPersonRig() { const group = new THREE.Group(); return { group, update() {} }; },
   };
 }

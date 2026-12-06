@@ -65,8 +65,14 @@
 
 - Removed desktop weapon, scope, crosshair, and hit-marker elements and their styling, plus the phone's fire, aim, reload, weapon selection, ammunition, and stale wanted-star controls. Kept driving readouts, health, map, prompts, and phone movement controls.
 - `pnpm build` and `git diff --check`: passed. Browser and visual gameplay tests were not run at the user's request.
+- Commit: `3939706f0a0064efab06ec93f4b5c13bbb226a57` (pushed to `main`).
+
+### C3a — Combat runtime removal
+
+- Deleted unused weapon, wheel, rocket, and hit-reaction modules. Removed gunfire reactions from pedestrians and combat equipment from placeholder characters; kept their traffic responses and movement. Removed shot audio subscriptions.
+- `pnpm build` and `git diff --check`: passed. Browser and visual gameplay tests were not run at the user's request.
 - Commit hash will be recorded in the next progress update.
 
 ### Remaining
 
-- C3: remove combat-only code and assets in verified cleanup commits.
+- C3: remove combat-only animation, geometry, effects, and audio in further verified cleanup commits.

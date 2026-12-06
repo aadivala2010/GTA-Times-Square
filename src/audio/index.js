@@ -9,12 +9,12 @@
 //   G.audio.setIntensity(0..1)                       music intensity
 //   G.audio.suspend() / resume(), update(dt), stats(), sounds, loopNames
 //
-// One-shots: pistol_shot pistol_dry shell_casing impact_concrete impact_metal impact_glass impact_body glass_break
+// One-shots: impact_concrete impact_metal impact_glass impact_body glass_break
 //   footstep_wet footstep_dry car_door_open car_door_close engine_start crash_light crash_heavy tire_skid splash
 //   scream
 // Loops: engine (setRate = revs 0..1, setLoad = throttle 0..1), tires_wet (setRate = speed 0..1),
 //   ambience_city (one stereo bed),
-//   steam_hiss, rain_drips. Common other spellings (gunshot, siren, ambience ...) are accepted; unknown names warn once.
+//   steam_hiss, rain_drips. Common spellings are accepted; unknown names warn once.
 //
 // Safe before unlock: play() is skipped, loop() returns a handle that starts once audio is unlocked.
 //
@@ -26,10 +26,9 @@
 //              five gears, load from throttle), a splash on entering a puddle, a skid on handbrake / hard braking.
 //              The first outside call to loop('engine') or loop('tires_wet') hands engines over to the caller.
 //   footsteps  made from character movement in G.characters.list until the first 'footstep' event arrives
-//   events     shot -> pistol_shot + shell_casing, impact -> impact_<surface> (asphalt = concrete, water = splash),
+//   events     impact -> impact_<surface> (asphalt = concrete, water = splash),
 //              footstep, vehicle_hit -> crash_light / crash_heavy by speed,
 //              enter_vehicle / exit_vehicle -> doors, start
-import { makeHitReactions } from './hit-reactions.js';
 // This edition plays the game's own synthesized mix: no sample bank is loaded.
 const loadPrivateMix = async () => null;
 const makeTimesSquareMix = () => null;
@@ -38,7 +37,6 @@ import { ONESHOTS, ONESHOT_NAMES } from './oneshots.js';
 import { LOOPS, LOOP_NAMES } from './loops.js';
 
 const ALIAS = {
-  gunshot: 'pistol_shot', shot: 'pistol_shot', pistol: 'pistol_shot', dry_fire: 'pistol_dry', casing: 'shell_casing', shell: 'shell_casing',
   footstep: 'footstep_wet', step: 'footstep_wet', door_open: 'car_door_open', door_close: 'car_door_close', crash: 'crash_light',
   skid: 'tire_skid',
   impact: 'impact_concrete', impact_asphalt: 'impact_concrete', impact_water: 'splash', impact_wood: 'impact_concrete',
@@ -49,7 +47,7 @@ const ALIAS = {
 export async function create(G) {
   const sampleBank = G.level.brand ? await loadPrivateMix(G.params) : null;
   const privateMix = sampleBank?.has('shot') ? sampleBank : null;
-  let stage = null, hitReaction = null, engine = null, camera = G.camera || null, intensity = 0;
+  let stage = null, engine = null, camera = G.camera || null, intensity = 0;
   const mix = { master: 1, music: 0.5, sfx: 1, ambience: 0.7 };
   const handles = [];           // every live loop handle, attached to the engine once it exists
   const warned = new Set();
@@ -66,7 +64,6 @@ export async function create(G) {
       engine = new AudioEngine(ctx); engine.privateMix = sampleBank; engine.camera = camera;
       if (privateMix) stage = makeTimesSquareMix(G,engine,privateMix);
       engine.setMix(mix);
-      if (G.level.brand) hitReaction = makeHitReactions(engine);
       api.engine = engine; api.ctx = ctx;
       for (const h of handles) attach(h);
       if (auto.music && engine.music) { engine.music.setIntensity(intensity, true); engine.music.start(); }
@@ -294,9 +291,6 @@ export async function create(G) {
   let footIndex = 0, lastSurface;
   const ev = G.events;
   if (ev) {
-    // The private mix selects the weapon recording. The original mix varies shot pitch.
-    ev.on('shot', (e) => { if (e && e.sound === false) return; const p = e && e.pos; play('pistol_shot', { pos: p, sample: ({rifle:'rifle',sniper:'sniper',shotgun:'shotgun'})[e?.weapon], rate: privateMix ? 1 : (e && e.rate) || 1, gain: (e && e.gain) || 1 }); if (p) play('shell_casing', { pos: p, delay: 0.38, gain: 0.9 }); });
-    ev.on('weapon_hit_person', ({target, weapon}) => hitReaction?.(target, weapon));
     ev.on('impact', (e) => {
       if (!e) return; const s = e.surface;
       const n = s === 'metal' ? 'impact_metal' : s === 'glass' ? 'impact_glass' : s === 'body' ? 'impact_body' : s === 'water' ? 'splash' : 'impact_concrete';
@@ -346,7 +340,7 @@ export async function create(G) {
   }
 
   // Synthesise every buffer in small idle slices (each job is 1 to 20 ms), so neither the first
-  // click nor the first gunshot hitches. No AudioContext is needed for this.
+  // click does not hitch. No AudioContext is needed for this.
   const jobs = G.testMode ? [] : prewarmJobs(48000); let ji = 0;
   const warmNext = () => {
     if (ji >= jobs.length) { api.warmed = true; return; }

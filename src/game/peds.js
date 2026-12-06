@@ -1,6 +1,6 @@
 // Pedestrians: people walking the sidewalks of Meridian Ave and 4th St in both directions, waiting at the
 // kerb for the walk signal and crossing with it, standing in the bus shelter, in doorways, under awnings
-// and at shop windows. They run from gunfire and can be hit.
+// and at shop windows. They react to dangerous traffic and can be hit.
 // A level may lay out its own crowd (level.peds, see times_square.js): lines to walk, single walkers, groups of two
 // to four who keep together, and people standing about: looking up at the screens, taking photographs, sitting on
 // the benches, queueing. People far from the camera are stepped every second or fourth frame (with the time that
@@ -154,25 +154,6 @@ export function makePeds(G, world) {
     const char = G.characters.spawn(cm.who, { x: a.x + (cm.dx || 0), z: a.z + (cm.dz || 0), heading: cm.heading ?? a.heading });
     char.setMotion({ speed: 0, strafe: 0, aiming: false, pitch: 0 }); cameos.push({ id: cm.id, char });
   }
-  G.events.on('weapon_hit_person', ({target, weapon}) => {
-    if (!level.brand || (weapon !== 'fists' && weapon !== 'knife')) return;
-    const at = target.char.pos;
-    for (const ped of peds) {
-      if (ped !== target && ped.alive && !ped.driver && Math.hypot(ped.char.pos.x-at.x, ped.char.pos.z-at.z)<9)
-        flee(ped, at.x, at.z, 8);
-    }
-  });
-  G.events.on('shot', (e) => {
-    let screams = 0;
-    for (const ped of peds) {
-      if (!ped.alive) continue;
-      const d = Math.hypot(ped.char.pos.x - e.pos.x, ped.char.pos.z - e.pos.z);
-      if (d < 55) {
-        if (!level.brand && ped.state !== 'flee' && d < 30 && screams++ < 6) G.audio?.play('scream', {pos:ped.char.pos, gain:.35});
-        flee(ped, e.pos.x, e.pos.z, 10 + rng() * 6);
-      }
-    }
-  });
 
   const fast = [];   // vehicles moving fast enough to hurt
   let frame = 0;
@@ -255,7 +236,7 @@ export function makePeds(G, world) {
             if (d < -cr.half - 0.5 || d > cr.half + 0.9 + ped.wo) continue;
             if (cr.S === undefined) cr.S = signalAt(cr.x, cr.z);
             const walk = cr.S ? (ax ? cr.S.walkEW : cr.S.walkNS) : 1;
-            // at the kerb: wait for the walk signal (someone running from gunfire stops there too, rather than run out under the cars)
+            // at the kerb: wait for the walk signal, even while fleeing traffic
             if (d > cr.half + 0.25 && walk !== 1) top = 0;
             else if (walk !== 1 && !running) top = ped.walk * 1.35;          // caught in the road as it changes: hurry
             break;

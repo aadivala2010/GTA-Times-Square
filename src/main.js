@@ -246,7 +246,7 @@ async function main() {
 
   // -- frame loop ----------------------------------------------------------------------------
   let fpsAvg = 0;
-  // G.timeScale slows the whole simulation (the weapon wheel sets it); G.time.realDt is the unscaled step.
+  // G.timeScale controls simulation speed; G.time.realDt is the unscaled step.
   G.timeScale = 1;
   function tick(realDt, presentationDt = realDt) {
     G.time.presentationDt = presentationDt;

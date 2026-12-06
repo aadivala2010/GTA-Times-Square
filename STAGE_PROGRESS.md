@@ -21,9 +21,9 @@
 
 - Effective Times Square moving traffic default changed from 22 to 11 by halving the level count in `makeTraffic()`; explicit `?traffic=` overrides remain authoritative.
 - `pnpm build`: passed; `git diff --check`: passed. Browser gameplay was not run at the user's request.
-- Commit hash will be recorded after committing.
+- Commit: `c732961da783aec7cf8b345f75f003a1a9186f4b` (pushed to `main`).
 
 ### Remaining
 
-- Record the A3 commit hash in this file after its push.
+- Stage 1A implementation and production-build checks are complete. Browser gameplay verification and runtime performance measurement remain unperformed at the user's request.
 - Runtime performance comparison awaits permission to run browser gameplay tests.

@@ -15,7 +15,7 @@ export function makePeds(G, world) {
   const circ = { x: 0, z: 0 };
   const level = G.level, P = level.playable, start = level.spawn.player, door = level.store.door, path = level.spawn.robberPath || [];
   const LP = level.peds || null;   // a level may lay out its own crowd: lines to walk (which may slant), walkers and standers
-  const count = Number(G.params.peds ?? LP?.count ?? 50);
+  const count = Number(G.params.peds ?? Math.round((LP?.count ?? 50) * 0.5));
   const nVar = G.characters.pedVariants || 8, umbrellas = Array.isArray(G.characters.pedUmbrellas) ? G.characters.pedUmbrellas : [];
   const dry = G.characters.pedDry || null, lod = !!G.characters.lod;
   const wetLook = (name) => !LP || !LP.umbrellas || LP.umbrellas.includes(name);

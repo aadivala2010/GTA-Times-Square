@@ -1,6 +1,6 @@
 // Pedestrians: people walking the sidewalks of Meridian Ave and 4th St in both directions, waiting at the
 // kerb for the walk signal and crossing with it, standing in the bus shelter, in doorways, under awnings
-// and at shop windows. They react to dangerous traffic and can be hit.
+// and at shop windows. They run from gunfire and can be hit.
 // A level may lay out its own crowd (level.peds, see times_square.js): lines to walk, single walkers, groups of two
 // to four who keep together, and people standing about: looking up at the screens, taking photographs, sitting on
 // the benches, queueing. People far from the camera are stepped every second or fourth frame (with the time that
@@ -62,7 +62,7 @@ export function makePeds(G, world) {
     const vWet = umbrellas.length && i % 3 === 1 ? umbrellas[(i / 3 | 0) % umbrellas.length] : (i * 7 + 3) % nVar, vDry = dry ? dry[vWet] ?? vWet : vWet;
     const char = G.characters.spawn('ped', { x: circ.x, z: circ.z, heading, variant: rainy() ? vWet : vDry });
     const ped = { kind: 'ped', char, vWet, vDry, tier: 1, acc: 0, lead: null, lag: 0, state: 'walk', speed: 0, walk: 1.2 + 0.45 * rng(), fleeUntil: 0, alive: true, health: 60, line: null, dir: 1, off: 0, wo: 1.5 * rng(), blocked: 0, ghost: 0, i, ...more,
-      damage(a2, from) { if (!ped.alive) return; ped.health -= a2; if (ped.health <= 0) kill(ped, from); else flee(ped, char.pos.x - Math.sin(char.heading), char.pos.z - Math.cos(char.heading), 14); } };
+      damage(a2, from) { if (!ped.alive) return; ped.health -= a2; if (ped.health <= 0) { kill(ped, from); if (from === world.player || from?.driver === world.player) world.wanted.add(1, 'bystander hit'); } else flee(ped, char.pos.x - Math.sin(char.heading), char.pos.z - Math.cos(char.heading), 14); } };
     peds.push(ped); world.register(ped);
     return ped;
   }
@@ -154,9 +154,28 @@ export function makePeds(G, world) {
     const char = G.characters.spawn(cm.who, { x: a.x + (cm.dx || 0), z: a.z + (cm.dz || 0), heading: cm.heading ?? a.heading });
     char.setMotion({ speed: 0, strafe: 0, aiming: false, pitch: 0 }); cameos.push({ id: cm.id, char });
   }
+  G.events.on('weapon_hit_person', ({target, weapon}) => {
+    if (!level.brand || (weapon !== 'fists' && weapon !== 'knife')) return;
+    const at = target.char.pos;
+    for (const ped of peds) {
+      if (ped !== target && ped.alive && !ped.driver && Math.hypot(ped.char.pos.x-at.x, ped.char.pos.z-at.z)<9)
+        flee(ped, at.x, at.z, 8);
+    }
+  });
+  G.events.on('shot', (e) => {
+    let screams = 0;
+    for (const ped of peds) {
+      if (!ped.alive) continue;
+      const d = Math.hypot(ped.char.pos.x - e.pos.x, ped.char.pos.z - e.pos.z);
+      if (d < 55) {
+        if (!level.brand && ped.state !== 'flee' && d < 30 && screams++ < 6) G.audio?.play('scream', {pos:ped.char.pos, gain:.35});
+        flee(ped, e.pos.x, e.pos.z, 10 + rng() * 6);
+      }
+    }
+  });
 
   const fast = [];   // vehicles moving fast enough to hurt
-  let frame = 0;
+  let sirens = false, frame = 0;
   // ---- the pool: someone far behind the camera, out of sight, is moved to a pavement ahead of it, out of sight ----
   const poolLines = lines.filter((L) => L.pool), _fw = { x: 0, y: 0, z: 0 }, _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 };
   const inSight = (x, z) => {
@@ -203,6 +222,7 @@ export function makePeds(G, world) {
       const dt0 = dt, list = G.vehicles.list, pl = world.player, cam = G.camera.position;
       fast.length = 0;
       for (let i = 0; i < list.length; i++) { const v = list[i]; if (!v.parked && Math.abs(v.speed) >= 4.5) fast.push(v); }
+      if (frame % 20 === 1) { sirens = false; for (let i = 0; i < list.length; i++) if (list[i].isPolice && list[i].lightState?.siren) { sirens = true; break; } }
       const onFoot = pl.mode === 'foot';
       for (let k = 0; k < peds.length; k++) {
         const ped = peds[k]; if (!ped.alive) continue;
@@ -236,8 +256,8 @@ export function makePeds(G, world) {
             if (d < -cr.half - 0.5 || d > cr.half + 0.9 + ped.wo) continue;
             if (cr.S === undefined) cr.S = signalAt(cr.x, cr.z);
             const walk = cr.S ? (ax ? cr.S.walkEW : cr.S.walkNS) : 1;
-            // at the kerb: wait for the walk signal, even while fleeing traffic
-            if (d > cr.half + 0.25 && walk !== 1) top = 0;
+            // at the kerb: wait for the walk signal (someone running from gunfire stops there too, rather than run out under the cars)
+            if (d > cr.half + 0.25) { if (walk !== 1 || sirens) top = 0; }
             else if (walk !== 1 && !running) top = ped.walk * 1.35;          // caught in the road as it changes: hurry
             break;
           }

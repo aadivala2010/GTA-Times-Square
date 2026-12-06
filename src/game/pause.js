@@ -3,7 +3,7 @@
 // the right, printed from the one table in bindings.js. Keyboard (arrows or W / S, Enter or Space, Escape) and mouse
 // both work. In fixed-step test mode it is driven like everything else, through G.input.virtual (tap 'Escape' and so on).
 //
-// How the world stops: the game module skips its whole update while paused (player, people, traffic,
+// How the world stops: the game module skips its whole update while paused (player, people, traffic, police,
 // timers, the DOWN and BOOKED sequence), the shared time scale goes to a millionth so every other module's step is
 // effectively zero (an exact zero would divide by zero in modules that turn a step into a speed), and the game clock is
 // held at the instant of pausing. Sound is suspended at the audio context.
@@ -173,7 +173,7 @@ export function makePause(G, world) {
       G.timeScale = 1e-6;
       canvas.style.filter = DIM; G.hud.style.opacity = '0';   // (the HUD steps aside; the H key's own setting is left alone)
       if (G.audio?.menuPause) G.audio.menuPause(true); else G.audio?.suspend?.();
-      world.hud.prompt?.('', null);
+      world.hud.prompt?.('', null); world.hud.crosshair?.(false);
       sel = 0; build(); root.classList.add('on');
       if (branded) {
         root.querySelector('.pause-location').textContent = G.level.districtAt?.(world.player.pos.x,world.player.pos.z)?.name || G.level.name;

@@ -116,7 +116,7 @@ export function makeDoors(G, world, p, char, hooks) {
     for (const s of ['L', 'R']) { if (!usable(v, s)) continue; const w = route(v, s); if (w) { side = s; way = w; break; } }
     if (!side) { world.hud.toast('No room to open a door'); return false; }
     const fpWas = p.fp; if (fpWas) p.setFirstPerson(false);
-    char.group.visible = true;
+    p.aiming = false; p.weapons.scoped = false; world.hud.scope?.(false); char.group.visible = true;
     char.stowed = true;                                // whatever he carries is put away before he reaches for the handle
     p.xfer = { kind: 'enter', v, side, sg: side === 'L' ? 1 : -1, phase: 'walk', t: 0, way, wi: 0, stuck: 0, best: 1e9, at: v.pos.clone(), fpWas, age: 0, snd: 0 };
     world.hud.prompt('', null);

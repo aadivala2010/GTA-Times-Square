@@ -1,9 +1,12 @@
-// Game module: ties player, free roam, pedestrians, traffic and HUD together.
+// Game module: ties player, free roam, wanted level, police, pedestrians and HUD together.
 import * as THREE from 'three';
 import { buildNav } from './nav.js';
 import { makeHud } from './hud.js';
 import { makePlayer } from './player.js';
+import { makeWanted } from './wanted.js';
+import { makeWheel } from './wheel.js';
 import { makeDowned } from './downed.js';
+import { makePolice } from './police.js';
 import { makePeds } from './peds.js';
 import { makeTraffic } from './traffic.js';
 import { makePause } from './pause.js';
@@ -63,10 +66,10 @@ export async function create(G) {
       world.hud.showTitle(false);
       world.hud.setVisible(true);
     },
-    fail() {
+    fail(kind) {
       if (!this.live) return;
       world.player.enabled = false;
-      world.downed?.start();
+      world.downed?.start(kind === 'arrested' ? 'booked' : 'down');
     },
     restart() {
       const url = new URL(location.href);
@@ -76,14 +79,17 @@ export async function create(G) {
       location.assign(url.href);
     },
   };
+  world.wanted = makeWanted(G, world);
+  world.wheel = makeWheel(G, world);
+  world.police = makePolice(G, world);
   world.downed = makeDowned(G, world);
   world.peds = makePeds(G, world);
   world.pause = makePause(G, world);
   try { world.traffic = makeTraffic(G, world); } catch (e) { console.error('[game] traffic failed: ' + (e && e.stack || e)); world.traffic = { cars: [], update() {} }; }
-  const { player, session, peds, hud } = world;
+  const { player, wanted, session, police, peds, hud } = world;
 
   // ---- audio wiring ------------------------------------------------------------------------
-  // The audio module voices engines, tyres, footsteps, the ambience bed and the score by
+  // The audio module voices engines, tyres, sirens, footsteps, the ambience bed and the score by
   // itself from events and from the vehicle and character lists; the game only plays one-shots.
 
   // ---- start -------------------------------------------------------------------------------
@@ -143,19 +149,24 @@ export async function create(G) {
       // the title screen: A or Menu on a controller starts, like a click (the browser does not count a controller as a
       // gesture, so sound starts at the first click or key)
       if (session.phase === 'title' && !G.testMode && (G.input.padHit('A') || G.input.padHit('Start'))) { begin(); if (G.level.brand) G.audio?.ui?.('menuSelect'); }
+      world.wheel.update(G.time.realDt ?? dt);   // (before the player: while it is up the mouse belongs to it)
       world.downed.update(G.time.realDt ?? dt);
       player.update(dt);
-      if (!player.alive) session.fail();
+      if (!player.alive) session.fail('killed');
       peds.update(dt);
       world.traffic.update(dt);
+      police.update(dt);
+      wanted.update(dt, police.eyes());
       G.audio?.setListener?.(G.camera);
       if (session.phase === 'title' && !G.shots.active) attract(dt); else player.updateCamera(dt);
       if (hit(G.input, "hud")) { hudHidden = !hudHidden; G.hud.style.visibility = hudHidden ? "hidden" : "visible"; }
       // HUD
+      const sub = wanted.level === 0 ? '' : wanted.seen ? 'Police have eyes on you' : wanted.evading ? 'Out of sight' : '';
+      hud.wanted(wanted.level, wanted.evading && !wanted.seen, sub);
       hud.health(player.health / 100);
-      if (player.mode === 'car') hud.stat(String(Math.round(Math.abs(player.vehicle.speed) * 3.6)), 'km/h'); else hud.stat('', '');
+      if (player.mode === 'car') { hud.stat(String(Math.round(Math.abs(player.vehicle.speed) * 3.6)), 'km/h'); hud.weapon('', null); } else { const a = player.weapons.ammoText(), w = player.weapons.cur; hud.stat(a[0], a[1]); hud.weapon(w.name, w.id === 'fists' ? null : world.wheel.icons[w.id]); }
       if (G.time.frame % 3 === 0) {
-        const blips = [];
+        const blips = police.units.filter((u) => u.state !== 'leave').map((u) => ({ x: u.v.pos.x, z: u.v.pos.z, kind: 'police' }));
         const st = G.level.store?.door; if (st) blips.push({ x: st.x, z: st.z, kind: 'store' });
         const lc = player.lastCar; if (lc && player.mode === 'foot' && !lc.wrecked && !lc.removed) blips.push({ x: lc.pos.x, z: lc.pos.z, heading: lc.heading, kind: 'car' });
         // The map turns with the camera, on foot and in a car alike (following the car's heading in a car made
@@ -169,11 +180,12 @@ export async function create(G) {
     // What the automated playthrough reads. Positions come straight from the scene objects.
     debugState() {
       return {
-        phase: session.phase, tod: G.tod?.name,
-        player: { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2), mode: player.mode, health: Math.round(player.health), yaw: +player.yaw.toFixed(4), pitch: +player.pitch.toFixed(4), alive: player.alive, fp: player.fp },
-        timeScale: G.timeScale, screen: world.downed.kind, xfer: player.xfer ? player.xfer.kind + ':' + player.xfer.phase : null, respawns: world.downed.S.respawns,
+        phase: session.phase, tod: G.tod?.name, wanted: wanted.level, peak: wanted.peak, seen: wanted.seen, unseenFor: +wanted.unseenFor.toFixed(2),
+        player: { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2), mode: player.mode, health: Math.round(player.health), ammo: player.ammo, yaw: +player.yaw.toFixed(4), pitch: +player.pitch.toFixed(4), alive: player.alive, shots: player.shotsFired, fp: player.fp, weapon: player.weapons.cur.id, reserve: player.reserve === Infinity ? 'unlimited' : player.reserve },
+        wheel: world.wheel.open, timeScale: G.timeScale, screen: world.downed.kind, xfer: player.xfer ? player.xfer.kind + ':' + player.xfer.phase : null, respawns: world.downed.S.respawns,
+        cops: police.units.map((u) => ({ x: +u.v.pos.x.toFixed(1), z: +u.v.pos.z.toFixed(1), speed: +u.v.speed.toFixed(1), state: u.state })),
         traffic: world.traffic.cars.map((v) => ({ x: +v.pos.x.toFixed(1), z: +v.pos.z.toFixed(1) })),
-        peds: peds.peds.filter((p) => p.alive).length,
+        officers: police.officers.length, peds: peds.peds.filter((p) => p.alive).length,
         placeholders: { vehicles: !!G.vehicles.isPlaceholder, characters: !!G.characters.isPlaceholder },
       };
     },

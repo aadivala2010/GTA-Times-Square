@@ -133,16 +133,17 @@ export function makePhone(G) {
     if (w.session.phase === 'title') return { type: 'state', mode: 'title', title };
     if (w.pause.active) return { type: 'state', mode: 'menu', title };
     const kmh = pl.mode === 'car' && pl.vehicle ? Math.round(Math.abs(pl.vehicle.speed) * 3.6) : 0;
-    const base = { type: 'state', hp: +(pl.health / 100).toFixed(2), title };
-    if (w.downed.active || !pl.alive) return { ...base, mode: 'down', word: 'Wasted' };
+    const base = { type: 'state', hp: +(pl.health / 100).toFixed(2), stars: w.wanted.level, title };
+    if (w.downed.active || !pl.alive) return { ...base, mode: 'down', word: w.downed.S.kind === 'booked' ? 'Busted' : 'Wasted' };
     if (pl.mode === 'car') return { ...base, mode: 'car', busy: !!pl.xfer, kmh, canExit: kmh < 15 };
-    return { ...base, mode: 'foot', busy: !!pl.xfer, canEnter: !!pl.nearCar };
+    const cur = pl.weapons.cur, a = pl.weapons.ammoText();
+    return { ...base, mode: 'foot', busy: !!pl.xfer, canEnter: !!pl.nearCar, wpn: cur.name, gun: cur.kind === 'gun', ammo: cur.kind === 'gun' ? `${a[0]} ${a[1]}` : '' };
   }
   const rumble = (pattern) => { if (api.connected) socket.emit('feedback', { type: 'rumble', pattern }); };
-  // the hits he feels: a crash, being hurt, going down
+  // the hits he feels: a crash (longer the harder it is), each shot, being hurt, going down
   G.events.on('vehicle_hit', (e) => { const pl = world()?.player; if (!pl || pl.mode !== 'car' || (e.vehicle !== pl.vehicle && e.other !== pl.vehicle)) return; const kmh = Math.abs(e.speed || 0) * 3.6; if (kmh > 8) rumble([Math.round(Math.min(140, 20 + kmh))]); });
   G.events.on('player_down', () => rumble([180, 70, 180]));
-  let lastSent = '', lastAt = 0, lastPing = 0, hp = 100, soundAsked = false;
+  let lastSent = '', lastAt = 0, lastPing = 0, shots = 0, hp = 100, soundAsked = false;
   api.update = () => {
     const now = performance.now(), w = world();
     if (hit(I, 'phone')) api.toggle();
@@ -151,6 +152,7 @@ export function makePhone(G) {
     if (!socket || !socket.connected) return;
     if (w) {
       const pl = w.player;
+      if (pl.shotsFired !== shots) { if (pl.shotsFired > shots && I.usingPhone) rumble([12]); shots = pl.shotsFired; }
       if (pl.health < hp - 3) rumble([35]); hp = pl.health;
       // a phone can start the game, but a browser only lets sound begin after a click or a key on this page
       const mute = !!G.audio && G.audio.unlocked === false && api.connected && w.session.phase !== 'title';

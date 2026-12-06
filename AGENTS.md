@@ -8,4 +8,5 @@
 - Keep `STAGE_PROGRESS.md` current with completed checkpoints, commit hashes, actual test results, and remaining work. If a commit hash is not known until after committing, add it in the next progress update.
 - Never push broken or unfinished code, force-push, or discard unrelated user changes. If interrupted, resume from the last completed checkpoint and leave incomplete edits uncommitted.
 - Implement working changes in the existing architecture. Preserve existing city, graphics, environment, driving physics, functionality, GitHub remote, and Vercel integration unless a stage explicitly requires a change.
+- Current game direction: retain GTA-style weapons, crime, wanted levels, police pursuits, and arrests in free roam. The earlier Stage 1B police-removal and Stage 1C combat-removal requests were superseded by the user.
 - Do not deploy manually or claim a test passed unless it was performed.

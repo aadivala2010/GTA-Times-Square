@@ -63,6 +63,16 @@ const hornBuf = (E, v) => E.dataBuffer('horn_' + v, (sr) => {
   filt(o, sr, 'lp', 1300, 0.7); filt(o, sr, 'hp', 250, 0.7);
   return normalize(o, 0.5);
 });
+const farSirenBuf = (E) => E.dataBuffer('far_siren', (sr) => {
+  const len = 7, n = N(sr, len), o = new Float32Array(n); let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, f = (975 + 375 * Math.sin(TAU * 0.21 * t - 1)) * (1.02 - 0.05 * smooth(2, 5, t));
+    ph += f / sr; const p = ph % 1;
+    o[i] = ((p * 2 - 1) * 0.5 + (p < 0.5 ? 0.5 : -0.5)) * smooth(0, 2.2, t) * (1 - smooth(3.8, len, t));
+  }
+  filt(o, sr, 'lp', 950, 0.7); filt(o, sr, 'lp', 1400, 0.7);
+  return normalize(o, 0.5);
+});
 const passBuf = (E, v) => E.dataBuffer('pass_' + v, (sr) => {
   const r = makeRand(88 + v), len = 6, o = pinkNoise(N(sr, len), r), b = new Biquad(sr, 'bp', 600, 0.6);
   for (let i = 0; i < o.length; i++) {
@@ -216,7 +226,7 @@ function buildAmbience(E) {
   const gutter = mk.gain(E, E.privateMix ? 0 : 1); gutter.connect(out);
   mk.chain(drift(mk.src(E, trickleBuf(E, 301), nodes), 0.021, 0.07), mk.gain(E, 0.09), mk.pan(E, -0.6), gutter);
   mk.chain(drift(mk.src(E, trickleBuf(E, 302), nodes, { rate: 0.84 }), 0.0157, 0.06), mk.gain(E, 0.05), mk.pan(E, 0.7), gutter);
-  const T = { drip: t0 + 0.2, horn: t0 + 2.4, pass: t0 + 0.6 };
+  const T = { drip: t0 + 0.2, horn: t0 + 2.4, siren: t0 + 14, pass: t0 + 0.6 };
   return {
     out, stop: mk.stopAll(nodes),
     setLoad(wet) { gutter.gain.setTargetAtTime(wet, E.now(), .15); },
@@ -230,6 +240,7 @@ function buildAmbience(E) {
       }
       while (T.pass < h) { fire(E, passBuf(E, rng.int(0, 2)), out, T.pass, rng.range(0.1, 0.24), rng.range(-0.7, 0.7), rng.range(0.75, 1.2), 0.2); T.pass += rng.range(4, 11); }
       while (T.horn < h) { fire(E, hornBuf(E, rng.int(0, 1)), out, T.horn, rng.range(0.035, 0.08), rng.range(-0.8, 0.8), rng.range(0.9, 1.12), 1.4); T.horn += rng.range(14, 38); }
+      while (T.siren < h) { fire(E, farSirenBuf(E), out, T.siren, rng.range(0.03, 0.06), rng.range(-0.6, 0.6), rng.range(0.94, 1.05), 1.2); T.siren += rng.range(45, 100); }
     },
   };
 }
@@ -319,7 +330,7 @@ export function loopBufferJobs(E) {
     () => E.dataBuffer('eng_low', (sr) => engineCycles(sr, { firingHz: 30, cycles: 8, seed: 21 })),
     () => E.dataBuffer('eng_high', (sr) => engineCycles(sr, { firingHz: 120, cycles: 32, seed: 22, bright: 1 })),
     () => { E.noiseBuffer('white', 3.7, 33); E.noiseBuffer('pink', 5.3, 34); }, () => { E.noiseBuffer('brown', 4.1, 35); E.noiseBuffer('brown', 9.7, 31); E.noiseBuffer('pink', 7.3, 32); },
-    () => trickleBuf(E, 301), () => trickleBuf(E, 302), () => trickleBuf(E, 303), () => { hornBuf(E, 0); hornBuf(E, 1); },
+    () => trickleBuf(E, 301), () => trickleBuf(E, 302), () => trickleBuf(E, 303), () => farSirenBuf(E), () => { hornBuf(E, 0); hornBuf(E, 1); },
     () => { for (let v = 0; v < 5; v++) dripBuf(E, v); for (let v = 0; v < 4; v++) tickBuf(E, v); },
   ];
   for (let v = 0; v < 3; v++) jobs.push(() => passBuf(E, v));

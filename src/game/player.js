@@ -1,7 +1,8 @@
-// The player: on-foot movement, third-person / first-person / chase cameras, and
+// The player: on-foot movement, third-person / first-person / chase cameras, shooting, and
 // getting in and out of vehicles.
 import * as THREE from 'three';
 import { clamp, damp, lerp, angleDelta } from '../core/util.js';
+import { makeWeapons } from './weapons.js';
 import { makeDoors } from './doors.js';
 import { held, hit, keysOf, promptCap } from './bindings.js';
 import { makeCamCollide, CAM_R } from './camcol.js';
@@ -10,14 +11,14 @@ import { VCAM } from './vertical_cam.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 // on-foot paces, m/s (the walk used to be 3.7, which read as a shuffling half-run)
-export const PACE = { walk: 1.5, jog: 3.4, sprint: 6.4 };
+export const PACE = { walk: 1.5, jog: 3.4, sprint: 6.4, aim: 1.3 };
 
 export function makePlayer(G, world) {
   const sp = G.level.spawn.player;
   const char = G.characters.spawn('player', { x: sp.x, z: sp.z, heading: sp.heading });
   const p = {
     kind: 'player', char, pos: char.pos, yaw: sp.heading, pitch: sp.pitch ?? -0.1, health: 100, alive: true,
-    mode: 'foot', vehicle: null, camSide: 0.55, camUp: 1.72,
+    mode: 'foot', vehicle: null, aiming: false, lastShot: -9, shotsFired: 0, camSide: 0.55, camUp: 1.72,
     speed: 0, fp: G.params.fp === '1', camDist: 4, enabled: false, stepAcc: 0, orbit: 0, orbitIdle: 9, moveHeading: sp.heading,
     damage(amount, from) {
       if (!p.alive) return; p.health -= amount; world.hud.damageFlash(); G.audio?.play('impact_body', { pos: p.pos, gain: 0.5 });
@@ -32,11 +33,18 @@ export function makePlayer(G, world) {
   let fpRig = null;
   function setFirstPerson(on) {
     p.fp = on;
-    if (on && !fpRig) { fpRig = G.characters.createFirstPersonRig(); G.camera.add(fpRig.group); if (!G.camera.parent) G.scene.add(G.camera); G.camera.layers.enable(2); }
+    if (on && !fpRig) { fpRig = G.characters.createFirstPersonRig(); G.camera.add(fpRig.group); if (!G.camera.parent) G.scene.add(G.camera); G.camera.layers.enable(2); fpRig.setWeapon?.(W.cur.id);
+      if (W.cur.id === 'launcher') fpRig.setLauncherLoaded?.(W.inv.launcher.mag > 0);
+      if (W.cur.id === 'grenade') fpRig.setHeldShown?.(W.inv.grenade.mag > 0); }
     if (fpRig) fpRig.group.visible = on && p.mode === 'foot';
     if (p.mode === 'foot') char.setState(on ? 'hidden' : 'normal');
   }
   p.setFirstPerson = setFirstPerson;
+  // Weapons: the player starts on fists (everything holstered); magazines refill from an unlimited reserve.
+  const W = makeWeapons(G, world, p, char, actor, () => fpRig);
+  p.weapons = W;
+  Object.defineProperties(p, { ammo: { get: () => W.inv[W.cur.id].mag }, reserve: { get: () => W.inv[W.cur.id].reserve } });
+  W.equip('fists', true);
   if (p.fp) setFirstPerson(true);
 
   const tmp3 = new THREE.Vector3(), f = new THREE.Vector3(), right = new THREE.Vector3(), pivot = new THREE.Vector3(), want = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), look = new THREE.Vector3();
@@ -61,7 +69,7 @@ export function makePlayer(G, world) {
 
   // Straight into the driver's seat. The door sequence (doors.js) ends here; staged shots and tests call it directly.
   function enterVehicle(v, viaDoor) {
-    p.mode = 'car'; p.vehicle = v; p.lastCar = v; v.parked = false; v.driver = p; char.group.visible = true;
+    p.mode = 'car'; p.vehicle = v; p.lastCar = v; v.parked = false; v.driver = p; p.aiming = false; W.scoped = false; char.group.visible = true; world.hud.scope?.(false);
     if (!viaDoor) char.play('enter_car'); char.setState('driving'); if (fpRig) fpRig.group.visible = false;
     v.lights({ head: true });
     if (!viaDoor) G.audio?.play('car_door_close', { pos: v.pos });
@@ -86,12 +94,14 @@ export function makePlayer(G, world) {
   const doors = makeDoors(G, world, p, char, {
     seat: (v) => enterVehicle(v, true),
     unseat: (v, instant) => exitVehicle(!instant),
-    // An occupied car taken in traffic: the driver is turned out and runs.
-    jacked: (v, side) => { const d = v.toWorld((side === 'L' ? 1 : -1) * (v.dims.width / 2 + 0.75), 0, 0.5); world.peds?.driverOut?.(d.x, d.z, v.heading + Math.PI, p.pos.x, p.pos.z); },
+    // An occupied car taken in traffic: the driver is turned out and runs, and taking it is a crime (one star, the same
+    // as hurting a bystander).
+    jacked: (v, side) => { const d = v.toWorld((side === 'L' ? 1 : -1) * (v.dims.width / 2 + 0.75), 0, 0.5); world.peds?.driverOut?.(d.x, d.z, v.heading + Math.PI, p.pos.x, p.pos.z); world.wanted.atLeast(1, 'car taken'); },
   });
   p.doors = doors; world.doors = doors;
   const seatY = (v) => v.pos.y + (v.seatLocal ? v.seatLocal()[1] - 1.17 : 0);
 
+  p.shoot = () => W.update(0, true, true, true);
 
   // ---- jumping ---------------------------------------------------------------------------------------
   // Space on foot. A gather (hips sink, arms back), a ballistic flight that keeps the speed he had, a landing that bends
@@ -120,10 +130,10 @@ export function makePlayer(G, world) {
     return top;
   }
   p.supportY = supportY;
-  const canJump = () => p.alive && p.enabled && !p.xfer && p.mode === 'foot' && J.phase === null && G.time.t >= J.cool;
+  const canJump = (I, wheel) => p.alive && p.enabled && !wheel && !p.xfer && p.mode === 'foot' && !held(I, 'aim') && !W.scoped && J.phase === null && G.time.t >= J.cool;
   // the step of the jump state, after the on-foot movement for this frame; returns true if he is in the air
-  function updateJump(dt, I, mh) {
-    if (J.phase === null && hit(I, 'jump') && canJump()) {
+  function updateJump(dt, I, wheel, mh) {
+    if (J.phase === null && hit(I, 'jump') && canJump(I, wheel)) {
       J.phase = 'pre'; J.t = 0; J.run = clamp(p.speed / 6.4, 0, 1); J.dur = p.speed > 1 ? JUMP.pre[1] : JUMP.pre[0]; J.fall = false;
     }
     if (J.phase !== null) J.t += dt;
@@ -172,8 +182,12 @@ export function makePlayer(G, world) {
   p.cancelJump = () => { J.phase = null; J.drop = 0; char.jump = null; };
 
   function updateFoot(dt) {
-    const I = G.input, sens = 0.0024;
-    p.yaw -= I.mouse.dx * sens; p.pitch = clamp(p.pitch - I.mouse.dy * sens, -1.1, 1.15);
+    const I = G.input, wheel = !!world.wheel?.open, sens = 0.0024 * (W.scoped ? 0.2 : 1);
+    if (!wheel) { p.yaw -= I.mouse.dx * sens; p.pitch = clamp(p.pitch - I.mouse.dy * sens, -1.1, 1.15); }   // (while the wheel is up the mouse picks a weapon)
+    p.aiming = p.alive && (held(I, 'aim') || p.fp) && !wheel;
+    // the sniper rifle's sight: aiming with it looks through the scope
+    const scoped = !!W.cur.scope && p.alive && p.enabled && held(I, 'aim') && !wheel && !W.reloading;
+    if (scoped !== W.scoped || W.scopeShown !== scoped) { W.scoped = W.scopeShown = scoped; world.hud.scope?.(scoped); if (!p.fp) char.group.visible = !scoped; if (fpRig) fpRig.group.visible = p.fp && !scoped; }
     viewDir(f, p.yaw, 0); right.set(-f.z, 0, f.x);
     const MK = keysOf('move');   // forward, left, back, right
     let mf = (I.down(MK[0]) ? 1 : 0) - (I.down(MK[2]) ? 1 : 0), ms = (I.down(MK[3]) ? 1 : 0) - (I.down(MK[1]) ? 1 : 0);
@@ -183,13 +197,13 @@ export function makePlayer(G, world) {
     if (!p.alive || !p.enabled) { mf = 0; ms = 0; padTilt = 0; }
     const moving = mf !== 0 || ms !== 0;
     // Paces: W alone is a relaxed city walk, a tap of Shift toggles a jog (until he stops), Shift held
-    // sprints.
+    // sprints. Aiming he walks slower than his walk.
     const sh = held(I, 'sprint');
     if (sh) p.shiftT = (p.shiftT || 0) + dt; else { if (p.shiftT > 0 && p.shiftT < 0.25 && moving) p.jog = !p.jog; p.shiftT = 0; }
     if (!moving && p.speed < 0.3) p.jog = false;
     // (the stick: a part tilt walks, slower the less it is pushed; pushed all the way he jogs; A sprints, as Shift)
     const walk = padTilt ? (padTilt >= 0.9 ? PACE.jog : PACE.walk * (0.4 + 0.6 * padTilt / 0.9)) : PACE.walk;
-    const top0 = !moving ? 0 : sh && p.shiftT >= 0.12 ? PACE.sprint : p.jog || sh ? PACE.jog : walk;
+    const top0 = !moving ? 0 : p.aiming && !p.fp ? PACE.aim * (padTilt ? Math.max(0.4, Math.min(1, padTilt / 0.9)) : 1) : sh && p.shiftT >= 0.12 ? PACE.sprint : p.jog || sh ? PACE.jog : walk;
     if (moving) { tmp.set(0, 0, 0).addScaledVector(f, mf).addScaledVector(right, ms).normalize(); J.want = Math.atan2(tmp.x, tmp.z); } else J.want = null;
     // a change of direction is stepped round, not snapped: the line of travel turns at what his feet allow (quicker at a
     // walk than at a sprint), and a sharp change slows him on the way round
@@ -205,7 +219,7 @@ export function makePlayer(G, world) {
       }
     }
     const mh = p.moveHeading;
-    const flying = updateJump(dt, I, mh);
+    const flying = updateJump(dt, I, wheel, mh);
     if (!flying && p.speed > 0.02) {
       p.pos.x += Math.sin(mh) * p.speed * dt; p.pos.z += Math.cos(mh) * p.speed * dt;
       circ.x = p.pos.x; circ.z = p.pos.z; G.collision.resolveCircle(circ, 0.35, { y: p.pos.y, height: 1.8 }); p.pos.x = circ.x; p.pos.z = circ.z;
@@ -217,11 +231,12 @@ export function makePlayer(G, world) {
     if (!flying) {
       // standing on the ground, a kerb or something low; an edge more than a step down starts a fall
       const sup = supportY(p.pos.x, p.pos.z, p.pos.y + JUMP.step);
-      if (sup < p.pos.y - JUMP.step && J.phase === null) { startFall(mh); updateJump(0, I, mh); }
+      if (sup < p.pos.y - JUMP.step && J.phase === null) { startFall(mh); updateJump(0, I, wheel, mh); }
       else p.pos.y = sup > p.pos.y ? damp(p.pos.y, sup, 18, dt) : Math.max(sup, damp(p.pos.y, sup, 18, dt));
     }
-    const faceTarget = J.phase === 'air' && Math.hypot(J.vx, J.vz) > 0.5 ? Math.atan2(J.vx, J.vz) : mh;
-    char.heading += angleDelta(char.heading, faceTarget) * Math.min(1, dt * 10);
+    // Body faces the view when aiming, otherwise the direction of travel.
+    const faceTarget = p.aiming ? p.yaw : J.phase === 'air' && Math.hypot(J.vx, J.vz) > 0.5 ? Math.atan2(J.vx, J.vz) : mh;
+    char.heading += angleDelta(char.heading, faceTarget) * Math.min(1, dt * (p.aiming ? 18 : 10));
     const rel = angleDelta(char.heading, mh);
     // for the lead's motion capture (characters/mocap/lead.js): the pace he is heading for and the way he will face, so a
     // start, a stop or a turn on the spot can begin on the first frame of the key, before the speed has changed
@@ -230,18 +245,24 @@ export function makePlayer(G, world) {
     // and, when he is told to stop, how far he will still travel (the same easing as above, run forward), so a stop clip
     // can be played by distance and his feet do not skate
     if (!moving && p.speed > 0.05 && J.phase === null) { let v = p.speed, d = 0; for (let i = 0; i < 400 && v > 0.02; i++) { const a = v > PACE.jog ? 8 : 5; v += clamp(-v * 7 / 120, -a / 120, 0); d += v / 120; } char.stopRemain = d; } else char.stopRemain = null;
-    char.setMotion({ speed: spNow * Math.cos(rel), strafe: spNow * Math.sin(rel), aiming: false, pitch: p.pitch });
+    char.setMotion({ speed: spNow * Math.cos(rel), strafe: spNow * Math.sin(rel), aiming: p.aiming, pitch: p.pitch });
+    const live = p.alive && p.enabled && !wheel, fire = held(I, 'fire'), fired = hit(I, 'fire');
+    if (live && (fire || fired) && !p.aiming) char.heading = p.yaw;
+    W.update(dt, fire, fired, live);
     if (p.alive && p.enabled) {
+      if (hit(I, 'reload') && !wheel) W.reload();
       if (hit(I, 'view')) setFirstPerson(!p.fp);
       const v = nearestEnterable();
-      p.nearCar = v;
-      world.hud.prompt(promptCap(I, 'enter'), v ? 'Enter car' : null);
+      p.nearCar = v && !p.aiming ? v : null;   // (the phone lights its "get in" button from this)
+      // (integration, run 3: no "Enter car" prompt while he aims, so it does not sit on screen through a gunfight)
+      world.hud.prompt(promptCap(I, 'enter'), v && !p.aiming ? 'Enter car' : null);
       if (v && hit(I, 'enter') && G.time.t > (p.xferCool || 0) && J.phase === null) doors.enter(v);
     } else { world.hud.prompt('', null); p.nearCar = null; }
   }
 
   function updateCar(dt) {
     const I = G.input, v = p.vehicle, c = v.controls; p.nearCar = null;
+    W.update(dt, false, false, false);   // (no weapons from the driver's seat; grenades already thrown still go off)
     // (the triggers are analog: how far each is pulled is how much throttle or brake)
     // (the keys are all or nothing; the triggers are read as how far they are pulled, not as buttons)
     const key = (id) => keysOf(id).some((k) => I.down(k));
@@ -359,7 +380,7 @@ export function makePlayer(G, world) {
     let wantFov = 55, wantShift = 0;   // (wantShift: the rise in vertical mode, a share of the picture's height)
     // in a car, and all the way through getting in or out of one, the chase camera holds the framing
     const cv = p.mode === 'car' ? p.vehicle : p.xfer ? p.xfer.v : null;
-    const mode = cv ? 'car' : p.fp ? 'fp' : 'foot';
+    const mode = cv ? 'car' : p.fp || W.scoped ? 'fp' : 'foot';
     if (mode !== camMode) { if (camMode && camHas) p.camEase = 0.7; if (mode === 'car' && cv) { camYaw = Math.atan2(cv.pos.x - cam.position.x, cv.pos.z - cam.position.z); p.carPull = undefined; chase.reset(cv, camYaw); p.carOff = null; } if (mode === 'foot') p.camPull = undefined; camMode = mode; }
     if (mode === 'car') {
       // the chase camera (chasecam.js): the boom is fixed to the car and every change is sprung, so nothing trails with speed
@@ -390,17 +411,23 @@ export function makePlayer(G, world) {
       // what the hips do, eased, never rolled or tilted), so the horizon stays level
       p.fpDip = damp(p.fpDip || 0, J.drop * 0.5, 22, dt);
       char.head(pivot); pivot.y = p.pos.y + 1.68 - p.fpDip;
-      viewDir(f, p.yaw, p.pitch);
+      viewDir(f, p.yaw, p.pitch + W.kick);
       cam.position.copy(pivot); look.copy(pivot).add(f); cam.lookAt(look);
-      wantFov = 62;
-      // (vertical mode: first person keeps its own view across)
+      wantFov = W.scoped ? W.cur.scope : p.aiming && held(G.input, 'aim') ? 46 : 62;
+      // (vertical mode: first person keeps its own view across, VCAM.fpHfov for the 62 at the hip, every zoom a ratio of it)
       if (vert) wantFov = VCAM.fpFov(wantFov);
       CC.fade(cam.position, char);   // (someone walking into his face is hidden, not seen from inside)
     } else {
-      viewDir(f, p.yaw, p.pitch); right.set(-f.z, 0, f.x).normalize();
-      p.camDist = damp(p.camDist, vert ? VCAM.footDist : 4.0, 10, dt);
-      p.camSide = damp(p.camSide, 0.55, 12, dt); p.camUp = damp(p.camUp, vert ? VCAM.footUp : 1.72, 12, dt);
-      if (vert) wantShift = VCAM.footShift;
+      viewDir(f, p.yaw, p.pitch + W.kick); right.set(-f.z, 0, f.x).normalize();
+      // Over the shoulder when aiming: the camera sits well out to his right and a little above his head, so he stands
+      // low and left of the crosshair and the lens never enters his shoulder or head, whatever he is holding.
+      const aimT = p.aiming ? 1 : 0;
+      // (vertical mode, src/game/vertical_cam.js: further back and a little higher, and the picture risen so he stands low)
+      p.camDist = damp(p.camDist, vert ? (aimT ? VCAM.aimDist : VCAM.footDist) : aimT ? 2.3 : 4.0, 10, dt);
+      // (integration, run 3: aimed, the lens goes higher and a little further right, 1.92 m and 0.9 m, was 1.76 and
+      // 0.82: at head height his head hid the gun and his hands, so aiming read as "hands at his face" from behind)
+      p.camSide = damp(p.camSide, aimT ? 0.9 : 0.55, 12, dt); p.camUp = damp(p.camUp, vert ? (aimT ? VCAM.aimUp : VCAM.footUp) : aimT ? 1.92 : 1.72, 12, dt);
+      if (vert) wantShift = aimT ? VCAM.aimShift : VCAM.footShift;
       // the camera follows a jump's height with a little lag (and the landing's give not at all), so the picture does not bounce
       p.camY = p.camY === undefined || J.phase === null && Math.abs(p.camY - p.pos.y) > 1.5 ? p.pos.y : damp(p.camY, p.pos.y, J.phase === null ? 14 : 7, dt);
       head.set(p.pos.x, p.camY + p.camUp, p.pos.z);
@@ -412,22 +439,22 @@ export function makePlayer(G, world) {
       // The boom (the line from his shoulder back to the lens) normally runs straight back along the view. When the
       // world stops it short, nearby booms are tried, swung up to 46 degrees to either side and up or down a little,
       // and the one with the most room that still keeps his head in the picture is eased toward; the view direction
-      // itself never changes.
+      // itself never changes, so aiming is not disturbed.
       const len = p.camDist, bo = p.boom || (p.boom = { yo: 0, po: 0 });
-      boomDir(tmp, p.yaw, p.pitch, 0, 0);
+      boomDir(tmp, p.yaw, p.pitch + W.kick, 0, 0);
       const straight = CC.sweep(pivot, tmp, len, CAM_R);
       let ty = 0, tp = 0;
       if (straight < len * 0.85) {
         let bestS = straight - 0.5;
         for (const yo of [0, -0.4, 0.4, -0.8, 0.8]) for (const po of [0, -0.35, 0.3]) {
           if (!yo && !po) continue;
-          boomDir(tmp2, p.yaw, p.pitch, yo, po);
+          boomDir(tmp2, p.yaw, p.pitch + W.kick, yo, po);
           const dd = Math.min(len, CC.sweep(pivot, tmp2, len, CAM_R)); if (!headSeen(tmp2, dd)) continue;
           const sc = dd - 0.9 * Math.abs(yo) - 0.9 * Math.abs(po); if (sc > bestS + 0.05) { bestS = sc; ty = yo; tp = po; }
         }
       }
       bo.yo = damp(bo.yo, ty, 5, dt); bo.po = damp(bo.po, tp, 5, dt);
-      boomDir(tmp, p.yaw, p.pitch, bo.yo, bo.po);
+      boomDir(tmp, p.yaw, p.pitch + W.kick, bo.yo, bo.po);
       const d2 = placeOutside(pivot, tmp, len, 0.3, 'camPull', dt);
       cam.position.copy(pivot).addScaledVector(tmp, d2);
       const gY = G.groundY(cam.position.x, cam.position.z); cam.position.y = Math.max(cam.position.y, gY + 0.3, p.pos.y + 0.25);
@@ -437,33 +464,41 @@ export function makePlayer(G, world) {
       settle(cam, pivot);
       keepHeadGap(cam);
       look.copy(cam.position).add(f); cam.lookAt(look);
-      wantFov = 58;
+      wantFov = aimT ? 46 : 58;
       CC.fade(cam.position, char);
     }
+    if (W.shake > 0.01) { const t = G.time.t; cam.position.x += W.shake * 0.07 * Math.sin(t * 83); cam.position.y += W.shake * 0.09 * Math.sin(t * 67 + 1); cam.position.z += W.shake * 0.07 * Math.sin(t * 59 + 2); }
     // getting in or out of a car hands over between two cameras: the picture is eased across for a moment
     if (p.camEase > 0 && camHas) { p.camEase -= G.time.realDt ?? dt; const k = 1 - Math.exp(-dt * 7); tmp.copy(cam.position); tmp2.set(0, 0, 0); const q = cam.quaternion.clone(); cam.position.copy(camP).lerp(tmp, k); cam.quaternion.copy(camQ).slerp(q, k); }
     camP.copy(cam.position); camQ.copy(cam.quaternion); camHas = true;
-    fov = damp(fov, wantFov, fov < 30 ? 16 : 8, dt);
+    fov = damp(fov, wantFov, W.scoped || fov < 30 ? 16 : 8, dt);
     if (vert) {
-      // vertical mode: the rise eases between modes; the projection is rebuilt every frame (src/core/vertical.js).
+      // vertical mode: the rise eases between modes; the projection is rebuilt every frame (src/core/vertical.js), and the
+      // crosshair goes where the aim ray (the view direction from the lens, as weapons.js fires it) lands in the picture
       p.vshift = p.vshift === undefined ? wantShift : damp(p.vshift, wantShift, 7, dt);
       cam.fov = fov; cam.userData.vshift = p.vshift; cam.updateProjectionMatrix();
+      if (mode !== 'car') {
+        cam.updateMatrixWorld(); tmp.copy(cam.position).addScaledVector(f, 60).project(cam);
+        world.hud.crosshairAt?.((tmp.x + 1) / 2, (1 - tmp.y) / 2); p.crossMoved = true;
+      }
     } else {
+      if (p.crossMoved) { world.hud.crosshairAt?.(null); p.crossMoved = false; p.vshift = undefined; }
       if (Math.abs(cam.fov - fov) > 1e-4) { cam.fov = fov; cam.updateProjectionMatrix(); }
     }
     if (fpRig && (vert || fpRig._tall)) fpRig.setTall?.(vert);   // (vertical mode: the forearms reach further down, fprig.js)
-    fpRig?.setRaised?.(!!p.xfer); fpRig?.update(dt);
+    fpRig?.setAim(p.aiming && (!p.fp || held(G.input, 'aim'))); fpRig?.setRaised?.(!!p.xfer); fpRig?.update(dt);   // in first person the weapon is at the hip until the aim button raises it
   }
 
   p.update = (dt) => {
     char.moveIntent = null; char.faceYaw = null; char.stopRemain = null;   // (set again by the on-foot step; a car or a door sequence leaves them unset)
     if (p.xfer) { // getting in or out of a car: the door sequence has the body, the player keeps the view
-      const I = G.input; p.yaw -= I.mouse.dx * 0.0024; p.pitch = clamp(p.pitch - I.mouse.dy * 0.0024, -1.1, 1.15);
-      world.hud.prompt('', null);
+      const I = G.input; p.yaw -= I.mouse.dx * 0.0024; p.pitch = clamp(p.pitch - I.mouse.dy * 0.0024, -1.1, 1.15); p.aiming = false;
+      W.update(dt, false, false, false); world.hud.prompt('', null);
     }
     doors.update(dt);
     if (p.xfer) { /* (the sequence is still running) */ } else if (p.mode === 'car') updateCar(dt); else updateFoot(dt);
     if (p.alive && p.health < 100) p.health = Math.min(100, p.health + dt * 2.5);
+    world.hud.crosshair(p.mode === 'foot' && p.aiming && p.enabled && !W.scoped && !world.wheel?.open);
   };
   p.updateCamera = updateCamera; p.camCollide = CC;
   p.snapCamera = () => { camHas = false; p.camY = p.pos.y; p.camPull = p.carPull = undefined; camYaw = p.mode === 'car' ? p.vehicle.heading : p.yaw; if (p.mode === 'car') { chase.reset(p.vehicle, p.vehicle.heading); p.carOff = null; } for (let i = 0; i < 30; i++) updateCamera(1 / 30); };

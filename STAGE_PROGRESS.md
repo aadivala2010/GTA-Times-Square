@@ -43,36 +43,9 @@
 - `pnpm build` and `git diff --check`: passed. Browser gameplay: not verified because the user stopped browser testing.
 - Commit: `d8a2596bd672fbd66c199ae081a8c13843561352` (pushed to `main`).
 
-### B3 — Police and crime removal
+### Direction change — GTA-style free roam
 
-- Removed wanted and police runtime, crime reporting, police radar and stars, siren reactions, arrest and booked behavior. Ordinary traffic avoidance and the downed respawn remain.
-- `pnpm build` and `git diff --check`: passed. Browser gameplay: not verified because the user stopped browser testing.
-- Commit: `f089fec9ac98209484030c614b8ecc49ff44ce1b` (pushed to `main`).
-
-### Remaining
-
-- Stage 1B implementation and production-build checks complete; browser gameplay remains unverified at the user's request.
-
-## Stage 1C
-
-### C1 — Player combat removal
-
-- Removed player weapon initialization, combat input and camera behavior, weapon HUD updates, weapon bindings, and weapon state from the phone controller. First-person hands now initialize empty. Walking, jumping, driving, cameras, and vehicle doors retain their existing paths.
-- `pnpm build`: passed. Browser and visual gameplay tests were not run at the user's request.
-- Commit: `7b395e6e1df51ad5dcecaef19c83bce0a6efa391` (pushed to `main`).
-
-### C2 — Combat interface removal
-
-- Removed desktop weapon, scope, crosshair, and hit-marker elements and their styling, plus the phone's fire, aim, reload, weapon selection, ammunition, and stale wanted-star controls. Kept driving readouts, health, map, prompts, and phone movement controls.
-- `pnpm build` and `git diff --check`: passed. Browser and visual gameplay tests were not run at the user's request.
-- Commit: `3939706f0a0064efab06ec93f4b5c13bbb226a57` (pushed to `main`).
-
-### C3a — Combat runtime removal
-
-- Deleted unused weapon, wheel, rocket, and hit-reaction modules. Removed gunfire reactions from pedestrians and combat equipment from placeholder characters; kept their traffic responses and movement. Removed shot audio subscriptions.
-- `pnpm build` and `git diff --check`: passed. Browser and visual gameplay tests were not run at the user's request.
-- Commit hash will be recorded in the next progress update.
-
-### Remaining
-
-- C3: remove combat-only animation, geometry, effects, and audio in further verified cleanup commits.
+- The user requested that weapons, killing, crime, wanted levels, police pursuits, and arrests remain part of Manhattan Drive. The earlier B3 removal (`f089fec9ac98209484030c614b8ecc49ff44ce1b`) and C1/C2/C3a removals (`7b395e6e1df51ad5dcecaef19c83bce0a6efa391`, `3939706f0a0064efab06ec93f4b5c13bbb226a57`, `d0a735e95b82b59742b9607eb8854d4b9d51f063`) are superseded.
+- Restored those systems from the last committed free-roam version. The mission-free title/roam lifecycle and Stage 1A pedestrian and traffic defaults remain in place.
+- `pnpm build` and `git diff --cached --check`: passed. Browser and visual gameplay tests were not run at the user's request.
+- Restoration commit hash will be recorded in the next progress update.

@@ -6,29 +6,32 @@
 //   G.audio.loop(name, { pos, gain, rate })          -> { setGain(g), setRate(r), setPos(v3), setLoad(l), stop() }
 //   G.audio.setListener(camera)                      the camera is read every update(); G.camera is the default
 //   G.audio.setMix({ master, music, sfx, ambience }) bus levels 0..1
-//   G.audio.setIntensity(0..1)                       music intensity
+//   G.audio.setIntensity(0..1)                       music intensity; without it the 'wanted' event drives the score
 //   G.audio.suspend() / resume(), update(dt), stats(), sounds, loopNames
 //
-// One-shots: impact_concrete impact_metal impact_glass impact_body glass_break
+// One-shots: pistol_shot pistol_dry shell_casing impact_concrete impact_metal impact_glass impact_body glass_break
 //   footstep_wet footstep_dry car_door_open car_door_close engine_start crash_light crash_heavy tire_skid splash
-//   scream
+//   scream police_shout ui_star_up ui_star_down mission_failed
 // Loops: engine (setRate = revs 0..1, setLoad = throttle 0..1), tires_wet (setRate = speed 0..1),
-//   ambience_city (one stereo bed),
-//   steam_hiss, rain_drips. Common spellings are accepted; unknown names warn once.
+//   siren_wail / siren_yelp (setRate = pitch multiplier, 1 = normal), police_radio, ambience_city (one stereo bed),
+//   steam_hiss, rain_drips. Common other spellings (gunshot, siren, ambience ...) are accepted; unknown names warn once.
 //
 // Safe before unlock: play() is skipped, loop() returns a handle that starts once audio is unlocked.
 //
 // What the module does by itself (G.audio.auto.<name> = false switches one off):
 //   ambience   the city bed starts on unlock; loop('ambience_city') returns that same bed, never a second one
-//   music      the score starts on unlock; setIntensity controls its layers
+//   music      the score starts on unlock and follows 'wanted' { level } (0 -> 0, 1 -> 0.4 ... 5 -> 1)
 //   drips      a few rain_drips emitters under the store's awning and in the alleys
 //   vehicles   engine + tyre loops for the nearest six moving cars in G.vehicles.list (revs from speed through
 //              five gears, load from throttle), a splash on entering a puddle, a skid on handbrake / hard braking.
 //              The first outside call to loop('engine') or loop('tires_wet') hands engines over to the caller.
+//   sirens     police cars get a siren (with Doppler) while 'siren' { on: true }, or while wanted > 0 if that event
+//              is never sent, and radio chatter when standing nearby. An outside loop('siren_*') call takes over.
 //   footsteps  made from character movement in G.characters.list until the first 'footstep' event arrives
-//   events     impact -> impact_<surface> (asphalt = concrete, water = splash),
-//              footstep, vehicle_hit -> crash_light / crash_heavy by speed,
+//   events     shot -> pistol_shot + shell_casing, impact -> impact_<surface> (asphalt = concrete, water = splash),
+//              footstep, vehicle_hit -> crash_light / crash_heavy by speed, wanted -> star up / down,
 //              enter_vehicle / exit_vehicle -> doors, start
+import { makeHitReactions } from './hit-reactions.js';
 // This edition plays the game's own synthesized mix: no sample bank is loaded.
 const loadPrivateMix = async () => null;
 const makeTimesSquareMix = () => null;
@@ -37,21 +40,23 @@ import { ONESHOTS, ONESHOT_NAMES } from './oneshots.js';
 import { LOOPS, LOOP_NAMES } from './loops.js';
 
 const ALIAS = {
+  gunshot: 'pistol_shot', shot: 'pistol_shot', pistol: 'pistol_shot', dry_fire: 'pistol_dry', casing: 'shell_casing', shell: 'shell_casing',
   footstep: 'footstep_wet', step: 'footstep_wet', door_open: 'car_door_open', door_close: 'car_door_close', crash: 'crash_light',
-  skid: 'tire_skid',
+  skid: 'tire_skid', star_up: 'ui_star_up', star_down: 'ui_star_down', failed: 'mission_failed',
   impact: 'impact_concrete', impact_asphalt: 'impact_concrete', impact_water: 'splash', impact_wood: 'impact_concrete',
-  ambience: 'ambience_city', ambient: 'ambience_city', city: 'ambience_city', tires: 'tires_wet', tyres: 'tires_wet',
-  steam: 'steam_hiss', drips: 'rain_drips', rain: 'rain_drips', engine_loop: 'engine',
+  siren: 'siren_wail', ambience: 'ambience_city', ambient: 'ambience_city', city: 'ambience_city', tires: 'tires_wet', tyres: 'tires_wet',
+  radio: 'police_radio', steam: 'steam_hiss', drips: 'rain_drips', rain: 'rain_drips', engine_loop: 'engine',
 };
+const WANTED_INTENSITY = [0, 0.4, 0.58, 0.72, 0.86, 1];
 
 export async function create(G) {
   const sampleBank = G.level.brand ? await loadPrivateMix(G.params) : null;
   const privateMix = sampleBank?.has('shot') ? sampleBank : null;
-  let stage = null, engine = null, camera = G.camera || null, intensity = 0;
+  let stage = null, hitReaction = null, engine = null, camera = G.camera || null, manualIntensity = false, intensity = 0, wanted = 0, sirenEvent = null;
   const mix = { master: 1, music: 0.5, sfx: 1, ambience: 0.7 };
   const handles = [];           // every live loop handle, attached to the engine once it exists
   const warned = new Set();
-  const auto = { ambience: true, music: true, vehicles: true, drips: true, footsteps: true };
+  const auto = { ambience: true, music: true, vehicles: true, sirens: true, drips: true, footsteps: true };
   const resolve = (name, table) => (table[name] ? name : (ALIAS[name] && table[ALIAS[name]] ? ALIAS[name] : null));
   const warn = (name) => { if (!warned.has(name)) { warned.add(name); console.warn('[audio] unknown sound: ' + name); } };
 
@@ -64,6 +69,7 @@ export async function create(G) {
       engine = new AudioEngine(ctx); engine.privateMix = sampleBank; engine.camera = camera;
       if (privateMix) stage = makeTimesSquareMix(G,engine,privateMix);
       engine.setMix(mix);
+      if (G.level.brand) hitReaction = makeHitReactions(engine);
       api.engine = engine; api.ctx = ctx;
       for (const h of handles) attach(h);
       if (auto.music && engine.music) { engine.music.setIntensity(intensity, true); engine.music.start(); }
@@ -108,12 +114,12 @@ export async function create(G) {
       if (!bed || bed._stopped) bed = makeHandle(n, opts); else if (opts && opts.gain !== undefined) bed.setGain(opts.gain);
       return bed;
     }
-    // Whoever starts engine loops themselves takes over from the automatic vehicle audio.
-    if (!internal && (n === 'engine' || n === 'tires_wet')) { auto.vehicles = false; dropCars(); }
+    // Whoever starts engine or siren loops themselves takes over from the automatic vehicle audio.
+    if (!internal) { if (n === 'engine' || n === 'tires_wet') { auto.vehicles = false; dropCars(false); } if (n.startsWith('siren')) { auto.sirens = false; dropCars(true); } }
     return makeHandle(n, opts);
   }
 
-  // ---- automatic vehicle audio: engine + tyres for the nearest moving cars ----
+  // ---- automatic vehicle audio: engine + tyres for the nearest moving cars, sirens on police ----
   const cars = new Map(); let stamp = 0;
   const GEARS = [9, 17, 27, 39, 60];
   function engineRate(v) {
@@ -136,11 +142,32 @@ export async function create(G) {
     c.eng.setRate(revs);
     c.eng.setLoad(now < c.shiftUntil ? 0 : throttle);
   }
-  function dropCars() {
-    cars.forEach((c) => { if (c.eng) { c.eng.stop(); c.tires.stop(); } });
-    cars.clear();
+  function dropCars(sirensOnly) {
+    cars.forEach((c) => { if (c.siren) { c.siren.stop(); c.siren = null; } if (!sirensOnly && c.eng) { c.eng.stop(); c.tires.stop(); c.eng = c.tires = null; } });
+    if (!sirensOnly && !auto.sirens) cars.clear();
   }
-  const sweep = (c, v) => { if (c.stamp !== stamp) { if (c.eng) { c.eng.stop(); c.tires.stop(); } cars.delete(v); } };
+  const sweep = (c, v) => { if (c.stamp !== stamp) { if (c.eng) { c.eng.stop(); c.tires.stop(); } if (c.siren) c.siren.stop(); if (c.radio) c.radio.stop(); cars.delete(v); } };
+  let nextCall = 0, callIndex = 0, transmitting = null;
+  function dispatch(unit) {
+    const now = engine.now();
+    const canTransmit = wanted > 0 && !G.game?.world?.downed?.active;
+    if (transmitting) {
+      const { v, voice } = transmitting;
+      if (now >= voice.end) transmitting = null;
+      else if (!v.lightState?.siren || !canTransmit || !cars.has(v) || cars.get(v).lastD > 51) {
+        engine._steal(voice, now); transmitting = null;
+      } else {
+        engine.spatial(v.pos.x,v.pos.y,v.pos.z,16);
+        voice.pan.pan.setTargetAtTime(engine._pan,now,.05);
+        voice.g.gain.setTargetAtTime(.82*engine._att,now,.07);
+      }
+    }
+    if (!canTransmit || !unit || transmitting || now < nextCall) return;
+    const inCar = !!G.game?.world?.player?.vehicle;
+    const sample = callIndex % 3 === 0 ? 'callArmed' : callIndex % 3 === 1 && inCar ? 'callCar' : 'callRoute';
+    const voice=play('police_shout',{pos:unit.pos,sample,sampleGain:.82});
+    if (voice) { transmitting = {v:unit,voice}; nextCall=now+8+(callIndex++%3); }
+  }
   let puddleOk = true;
   function puddleAt(x, z) {
     if (!puddleOk || !G.mats || !G.mats.puddleAt) return 0;
@@ -150,7 +177,7 @@ export async function create(G) {
   const nearestMotors=new Set();
   const startingMotors = new WeakMap();
   function updateCars(dt) {
-    const list = G.vehicles && G.vehicles.list; if (!list || !engine || !auto.vehicles) return;
+    const list = G.vehicles && G.vehicles.list; if (!list || !engine || (!auto.vehicles && !auto.sirens)) return;
     if (privateMix && engine.now()>=shortlistAt) {
       shortlistAt=engine.now()+.25; nearestMotors.clear();
       const distance2=v=>(v.pos.x-engine.lx)**2+(v.pos.z-engine.lz)**2;
@@ -158,15 +185,21 @@ export async function create(G) {
       moving.sort((a,b)=>distance2(a)-distance2(b)).slice(0,6).forEach(v=>nearestMotors.add(v));
     }
     stamp++;
-    let nEng = 0;
+    const sirensOn = auto.sirens && (sirenEvent === null ? wanted > 0 : sirenEvent);
+    let nEng = 0, caller = null, nearest = 46 * 46;
     for (let i = 0; i < list.length; i++) {
       const v = list[i]; if (!v?.pos || (v.parked && !nearestMotors.has(v))) continue;
       const dx = v.pos.x - engine.lx, dz = v.pos.z - engine.lz, d2 = dx * dx + dz * dz;
       const ownVehicle = privateMix && v === G.game?.world?.player?.vehicle;
-      const wantEng = d2 < 80 * 80 && (privateMix ? nearestMotors.has(v) || ownVehicle : nEng < 6);
+      const wantEng = auto.vehicles && d2 < 80 * 80 && (privateMix ? nearestMotors.has(v) || ownVehicle : nEng < 6), wantSiren = sirensOn && v.isPolice && (!privateMix || v.lightState?.siren) && d2 < 260 * 260;
+      if (privateMix && wantSiren && v.lightState?.siren && d2 < nearest) { caller=v; nearest=d2; }
+      const wantRadio = !privateMix && auto.sirens && v.isPolice && d2 < 28 * 28 && Math.abs(v.speed || 0) < 3;
       let c = cars.get(v);
-      if (!c) { if (!wantEng) continue; c = { eng: null, tires: null, rate: 0.06, load: 0.3, stamp: 0, puddle: 0, tg: 1 }; cars.set(v, c); }
+      if (!c) { if (!wantEng && !wantSiren && !wantRadio) continue; c = { eng: null, tires: null, siren: null, radio: null, rate: 0.06, load: 0.3, stamp: 0, idx: cars.size, lastD: -1, dop: 1, puddle: 0, tg: 1 }; cars.set(v, c); }
       c.stamp = stamp;
+      // Doppler for the siren: pitch follows how fast the car is closing on or leaving the listener
+      const d = Math.sqrt(d2), vr = c.lastD >= 0 && dt > 1e-4 ? (d - c.lastD) / dt : 0; c.lastD = d;
+      c.dop += (Math.max(0.88, Math.min(1.12, 343 / (343 + Math.max(-60, Math.min(60, vr))))) - c.dop) * 0.12;
       if (wantEng) {
         nEng++;
         const startSound = startingMotors.get(v);
@@ -196,8 +229,13 @@ export async function create(G) {
         // locked or sliding wheels
         if (sp > 8 && (ct.handbrake || (ct.brake || 0) > 0.85)) play('tire_skid', { pos: v.pos, gain: Math.min(1, 0.5 + sp / 40) });
       } else if (c.eng) { c.eng.stop(); c.tires.stop(); c.eng = c.tires = null; }
+      if (wantSiren) { if (!c.siren) c.siren = makeHandle(c.idx % 2 ? 'siren_yelp' : 'siren_wail', { pos: v.pos, gain: 1 }); c.siren.setPos(v.pos); c.siren.setRate(c.dop); }
+      else if (c.siren) { c.siren.stop(); c.siren = null; }
+      if (wantRadio) { if (!c.radio) c.radio = makeHandle('police_radio', { pos: v.pos, gain: 1 }); c.radio.setPos(v.pos); }
+      else if (c.radio) { c.radio.stop(); c.radio = null; }
     }
     cars.forEach(sweep);
+    if (privateMix) dispatch(caller);
   }
 
   // ---- automatic footsteps: only until the game (or the character module) emits its own ------
@@ -233,8 +271,8 @@ export async function create(G) {
     unlock, play, loop: (name, opts) => loop(name, opts, false),
     setListener(cam) { camera = cam; if (engine) engine.camera = cam; },
     setMix(m) { if (!m) return; Object.assign(mix, m); if (engine) engine.setMix(m); },
-    // Music intensity 0..1.
-    setIntensity(v) { intensity = v; if (engine && engine.music) engine.music.setIntensity(v); },
+    // Music intensity 0..1. Once called, the automatic 'wanted' mapping stops driving the score.
+    setIntensity(v) { manualIntensity = true; intensity = v; if (engine && engine.music) engine.music.setIntensity(v); },
     update(dt) {
       if (!engine || engine.ctx.state !== 'running') return;
       engine.updateListener();
@@ -291,6 +329,9 @@ export async function create(G) {
   let footIndex = 0, lastSurface;
   const ev = G.events;
   if (ev) {
+    // The private mix selects the weapon recording. The original mix varies shot pitch.
+    ev.on('shot', (e) => { if (e && e.sound === false) return; const p = e && e.pos; play('pistol_shot', { pos: p, sample: ({rifle:'rifle',sniper:'sniper',shotgun:'shotgun'})[e?.weapon], rate: privateMix ? 1 : (e && e.rate) || 1, gain: (e && e.gain) || 1 }); if (p) play('shell_casing', { pos: p, delay: 0.38, gain: 0.9 }); });
+    ev.on('weapon_hit_person', ({target, weapon}) => hitReaction?.(target, weapon));
     ev.on('impact', (e) => {
       if (!e) return; const s = e.surface;
       const n = s === 'metal' ? 'impact_metal' : s === 'glass' ? 'impact_glass' : s === 'body' ? 'impact_body' : s === 'water' ? 'splash' : 'impact_concrete';
@@ -314,15 +355,23 @@ export async function create(G) {
       if (!e) return; const sp = Math.abs(e.speed || 0), p = e.vehicle && e.vehicle.pos; if (sp < 1) return;
       if (sp > 9) play('crash_heavy', { pos: p, gain: Math.min(1, 0.6 + sp / 40) }); else play('crash_light', { pos: p, gain: Math.min(1, 0.35 + sp / 12) });
     });
+    ev.on('wanted', (e) => {
+      if (!e) return; const lv = Math.max(0, Math.min(5, e.level | 0)), prev = e.prev === undefined ? wanted : e.prev;
+      if (!privateMix) {if (lv > prev) play('ui_star_up'); else if (lv < prev) play('ui_star_down');}
+      wanted = lv;
+      if (!manualIntensity) { intensity = WANTED_INTENSITY[lv]; if (engine && engine.music) engine.music.setIntensity(intensity); }
+    });
+    ev.on('siren', (e) => { sirenEvent = !!(e && e.on); });
     ev.on('screen', e => {
       if (!privateMix) return;
+      if (e.kind === 'booked') play('mission_failed',{sample:'cuffs',sampleGain:.85});
       if (e.kind === 'down') {
         stage?.result('deathFlash');
         stage?.result('deathBed');
       }
     });
     ev.on('result_word', e => {
-      if (privateMix && e.kind === 'down') stage?.result('deathTitle');
+      if (privateMix) stage?.result(e.kind === 'down' ? 'deathTitle' : 'bustedTitle');
     });
   }
 
@@ -340,7 +389,7 @@ export async function create(G) {
   }
 
   // Synthesise every buffer in small idle slices (each job is 1 to 20 ms), so neither the first
-  // click does not hitch. No AudioContext is needed for this.
+  // click nor the first gunshot hitches. No AudioContext is needed for this.
   const jobs = G.testMode ? [] : prewarmJobs(48000); let ji = 0;
   const warmNext = () => {
     if (ji >= jobs.length) { api.warmed = true; return; }

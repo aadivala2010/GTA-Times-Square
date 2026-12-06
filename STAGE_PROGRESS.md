@@ -41,8 +41,14 @@
 
 - Removed the unused mission runner, free-roam mission data, reward camera, objectives, dialogue, target markers, retry menu help, and the mission audio subscription. Kept the title and free-roam session, pause map, storefronts, decorative vehicles, camera anchors, and map.
 - `pnpm build` and `git diff --check`: passed. Browser gameplay: not verified because the user stopped browser testing.
+- Commit: `d8a2596bd672fbd66c199ae081a8c13843561352` (pushed to `main`).
+
+### B3 — Police and crime removal
+
+- Removed wanted and police runtime, crime reporting, police radar and stars, siren reactions, arrest and booked behavior. Ordinary traffic avoidance and the downed respawn remain.
+- `pnpm build` and `git diff --check`: passed. Browser gameplay: not verified because the user stopped browser testing.
 - Commit hash will be recorded in the next progress update.
 
 ### Remaining
 
-- B3: remove wanted and police systems and their consumers.
+- Stage 1B implementation and production-build checks complete; browser gameplay remains unverified at the user's request.

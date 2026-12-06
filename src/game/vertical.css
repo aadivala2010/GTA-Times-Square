@@ -12,7 +12,6 @@ html.vertical #hud.ts-hud #h-map { width: 24vw; }
 html.vertical #hud.ts-hud #h-radar { width: 24vw; height: 15vw; border-width: .28vw; }
 html.vertical #hud.ts-hud #h-hpw { padding: .18vw; }
 html.vertical #hud.ts-hud #h-hp { height: .72vw; }
-html.vertical #hud.ts-hud #h-heat { top: calc(var(--my) + 4.4vw); }
 html.vertical #hud.ts-hud #h-prompt { top: 4.2vw; }
 html.vertical #hud.ts-hud #h-location { font-size: 3.8vw; }
 /* Keep long banner titles inside a tall viewport. */
@@ -23,7 +22,7 @@ html.vertical #hud #h-scope svg { width: 90vw; height: 90vw; margin: -45vw 0 0 -
 /* the weapon wheel: within the width */
 html.vertical #hud #h-wheel { width: 70vw; height: 70vw; }
 
-/* the end screens (down and booked) */
+/* the down screen */
 html.vertical #hud #h-end .well { left: 6vw; }
 html.vertical #hud #h-end .meta { left: 6vw; max-width: 80vw; }
 html.vertical #hud #h-end .word { font-size: 13vw; }

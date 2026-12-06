@@ -66,21 +66,6 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
     },
   };
 
-  // ---- crimes: what using a weapon in public does to the wanted level -----------------------------
-  // The existing rules stay (a bystander killed adds a star; hurting an officer makes it three, killing one four).
-  // Added here: gunfire heard by anybody is one star; hurting a bystander with anything is one star; an
-  // explosion heard by anybody is two.
-  function witness(pos, radius) {   // a bystander or an officer near enough to hear it
-    for (const a of world.actors) { if (!a.alive || a.active === false || (a.kind !== 'ped' && a.kind !== 'cop')) continue; const c = a.char.pos; if (Math.hypot(c.x - pos.x, c.z - pos.z) < radius) return true; }
-    return false;
-  }
-  function crime(kind, pos) {
-    if (!world.session.live) return;
-    if (kind === 'gunfire') { if (witness(pos, 45)) world.wanted.atLeast(1, 'shots fired'); }
-    else if (kind === 'assault') world.wanted.atLeast(1, 'assault');
-    else if (kind === 'explosion') { if (witness(pos, 70)) world.wanted.atLeast(2, 'explosion'); }
-  }
-
   function jitter(d, s) { // turn d by up to s radians, evenly over the cone
     const th = s * Math.sqrt(world.rng()), ph = world.rng() * 6.2832, st = Math.sin(th);
     t1.set(-d.z, 0, d.x); if (t1.lengthSq() < 1e-8) t1.set(1, 0, 0); t1.normalize(); t2.crossVectors(d, t1);
@@ -106,7 +91,7 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
     if (W.scoped) mz.copy(G.camera.position).addScaledVector(f, 0.9).addScaledVector(UP, -0.09);
     else if (p.fp && !rig) mz.copy(G.camera.position).addScaledVector(f, 0.6).addScaledVector(UP, -0.1);
     const spread = W.scoped ? 0 : p.aiming ? d.spreadAim : d.spread;
-    let shown = 0, hurtPed = false;
+    let shown = 0;
     for (let i = 0; i < d.pellets; i++) {
       dir.copy(f); if (spread > 0) jitter(dir, spread);
       const hit = G.collision.raycast(start, dir, d.range, { ignoreRef: world.rayIgnore(actor) });
@@ -119,7 +104,7 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
       let dmg = d.damage * falloff(d, hit.dist);
       if (victim) {
         if (hit.point.y - victim.char.pos.y > 1.5) dmg *= d.head;
-        damagePerson(victim, dmg, d.id); if (victim.kind === 'ped') hurtPed = true;
+        damagePerson(victim, dmg, d.id);
         if (shown < 5) G.fx?.bloodPuff(hit.point, dir); world.hud.hitMarker();
       } else { if (shown < 5) G.fx?.impact(hit.point, hit.normal, surface); if (hit.ref && hit.ref.damage) hit.ref.damage(dmg * 0.16, hit.point); }
     }
@@ -130,8 +115,6 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
     if (!G.audio?.privateSamples && d.pellets > 1) G.audio?.play('crash_light', { pos: p.pos, gain: 0.5, rate: 0.7 });
     if (d.id === 'shotgun' || d.id === 'sniper') G.audio?.play('pistol_dry', { pos: p.pos, gain: 0.7, rate: 0.6, delay: d.id === 'shotgun' ? 0.3 : 0.45 });   // the pump, the bolt
     p.pitch = clamp(p.pitch + d.climb, -1.1, 1.15); W.kick += d.kick; p.yaw += (world.rng() - 0.5) * (0.008 + d.kick * 0.25);
-    crime('gunfire', p.pos);
-    if (hurtPed) crime('assault', p.pos);
     if (a.mag === 0) W.reload();
   }
 
@@ -165,7 +148,6 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
     char.play('shoot'); if (rig) rig.fire?.();
     G.audio?.play('rocket_launch', {pos: mz, sample: 'rocketLaunch', naturalPitch: true, gain: 1.2});
     G.events.emit('shot', {pos: mz.clone(), dir: f.clone(), by: 'player', weapon: d.id, sound: false});
-    crime('gunfire', p.pos);
     pending.push({kind: 'reloadLauncher', d, at: G.time.t + .36});
   }
 
@@ -193,7 +175,6 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
     G.audio?.play('impact_body', { pos: t1, sample:d.id === 'fists' ? 'punch' : 'body', gain: 0.9, rate: d.id === 'knife' ? 1.35 : 0.95 });
     if (d.id === 'knife') G.fx?.bloodPuff(t1, t2.set(bx, 0, bz));
     world.hud.hitMarker();
-    if (best.kind === 'ped') crime('assault', p.pos);
   }
 
   // ---- grenades ----------------------------------------------------------------------------------
@@ -264,7 +245,6 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
     if (!recorded) G.audio?.play('pistol_shot', {pos, gain: 1.7, rate: .36});
     G.events.emit('shot', { pos: pos.clone(), dir: UP, by: 'player', sound: false });      // people run from it as from gunfire
     G.events.emit('explosion', { pos: pos.clone(), radius: d.radius, weapon: d.id });
-    let hurtPed = false;
     for (const a of [...world.actors]) {
       if (!a.alive || a.active === false) continue;
       const c = a.char.pos, dist = Math.hypot(c.x - pos.x, c.y + 1 - pos.y, c.z - pos.z);
@@ -272,7 +252,7 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
       if (dist > 1.5 && !G.collision.lineOfSight({ x: pos.x, y: pos.y + 0.4, z: pos.z }, { x: c.x, y: c.y + 1.2, z: c.z })) continue;   // behind a wall
       const dmg = d.damage * (1 - dist / d.radius), h = Math.hypot(c.x - pos.x, c.z - pos.z) || 1;
       if (a === actor) p.damage(dmg * 0.7, { pos });
-      else { damagePerson(a, dmg, d.id); if (a.kind === 'ped') hurtPed = true; knocks.push({ a, vx: (c.x - pos.x) / h * 9 * (1 - dist / d.radius), vz: (c.z - pos.z) / h * 9 * (1 - dist / d.radius) }); }
+      else { damagePerson(a, dmg, d.id); knocks.push({ a, vx: (c.x - pos.x) / h * 9 * (1 - dist / d.radius), vz: (c.z - pos.z) / h * 9 * (1 - dist / d.radius) }); }
     }
     for (const v of G.vehicles.list) { // cars are damaged and shoved away
       const dx = v.pos.x - pos.x, dz = v.pos.z - pos.z, dist = Math.hypot(dx, dz), reach = d.radius + 1.5;
@@ -283,7 +263,6 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
       else if (v.vel && v.ph) { v.vel.x += nx * 6 * k; v.vel.z += nz * 6 * k; const sh = Math.sin(v.heading), ch = Math.cos(v.heading); v.ph.vx = sh * v.vel.x + ch * v.vel.z; v.ph.vy = ch * v.vel.x - sh * v.vel.z; v.ph.r = (v.ph.r || 0) + (world.rng() - 0.5) * 2 * k; }
     }
     W.shake = Math.max(W.shake, clamp(1 - G.camera.position.distanceTo(pos) / 45, 0, 1));
-    crime('explosion', pos); if (hurtPed) crime('assault', pos);
   }
   W.explode = (pos) => explode(pos, byId.grenade);
 

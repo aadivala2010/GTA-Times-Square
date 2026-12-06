@@ -3,7 +3,7 @@
 // the right, printed from the one table in bindings.js. Keyboard (arrows or W / S, Enter or Space, Escape) and mouse
 // both work. In fixed-step test mode it is driven like everything else, through G.input.virtual (tap 'Escape' and so on).
 //
-// How the world stops: the game module skips its whole update while paused (player, people, traffic, police,
+// How the world stops: the game module skips its whole update while paused (player, people, traffic,
 // timers, the DOWN and BOOKED sequence), the shared time scale goes to a millionth so every other module's step is
 // effectively zero (an exact zero would divide by zero in modules that turn a step into a speed), and the game clock is
 // held at the instant of pausing. Sound is suspended at the audio context.

@@ -94,9 +94,8 @@ export function makePlayer(G, world) {
   const doors = makeDoors(G, world, p, char, {
     seat: (v) => enterVehicle(v, true),
     unseat: (v, instant) => exitVehicle(!instant),
-    // An occupied car taken in traffic: the driver is turned out and runs, and taking it is a crime (one star, the same
-    // as hurting a bystander).
-    jacked: (v, side) => { const d = v.toWorld((side === 'L' ? 1 : -1) * (v.dims.width / 2 + 0.75), 0, 0.5); world.peds?.driverOut?.(d.x, d.z, v.heading + Math.PI, p.pos.x, p.pos.z); world.wanted.atLeast(1, 'car taken'); },
+    // An occupied car taken in traffic: the driver is turned out and runs.
+    jacked: (v, side) => { const d = v.toWorld((side === 'L' ? 1 : -1) * (v.dims.width / 2 + 0.75), 0, 0.5); world.peds?.driverOut?.(d.x, d.z, v.heading + Math.PI, p.pos.x, p.pos.z); },
   });
   p.doors = doors; world.doors = doors;
   const seatY = (v) => v.pos.y + (v.seatLocal ? v.seatLocal()[1] - 1.17 : 0);

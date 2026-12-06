@@ -62,7 +62,7 @@ export function makePeds(G, world) {
     const vWet = umbrellas.length && i % 3 === 1 ? umbrellas[(i / 3 | 0) % umbrellas.length] : (i * 7 + 3) % nVar, vDry = dry ? dry[vWet] ?? vWet : vWet;
     const char = G.characters.spawn('ped', { x: circ.x, z: circ.z, heading, variant: rainy() ? vWet : vDry });
     const ped = { kind: 'ped', char, vWet, vDry, tier: 1, acc: 0, lead: null, lag: 0, state: 'walk', speed: 0, walk: 1.2 + 0.45 * rng(), fleeUntil: 0, alive: true, health: 60, line: null, dir: 1, off: 0, wo: 1.5 * rng(), blocked: 0, ghost: 0, i, ...more,
-      damage(a2, from) { if (!ped.alive) return; ped.health -= a2; if (ped.health <= 0) { kill(ped, from); if (from === world.player || from?.driver === world.player) world.wanted.add(1, 'bystander hit'); } else flee(ped, char.pos.x - Math.sin(char.heading), char.pos.z - Math.cos(char.heading), 14); } };
+      damage(a2, from) { if (!ped.alive) return; ped.health -= a2; if (ped.health <= 0) kill(ped, from); else flee(ped, char.pos.x - Math.sin(char.heading), char.pos.z - Math.cos(char.heading), 14); } };
     peds.push(ped); world.register(ped);
     return ped;
   }
@@ -175,7 +175,7 @@ export function makePeds(G, world) {
   });
 
   const fast = [];   // vehicles moving fast enough to hurt
-  let sirens = false, frame = 0;
+  let frame = 0;
   // ---- the pool: someone far behind the camera, out of sight, is moved to a pavement ahead of it, out of sight ----
   const poolLines = lines.filter((L) => L.pool), _fw = { x: 0, y: 0, z: 0 }, _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 };
   const inSight = (x, z) => {
@@ -222,7 +222,6 @@ export function makePeds(G, world) {
       const dt0 = dt, list = G.vehicles.list, pl = world.player, cam = G.camera.position;
       fast.length = 0;
       for (let i = 0; i < list.length; i++) { const v = list[i]; if (!v.parked && Math.abs(v.speed) >= 4.5) fast.push(v); }
-      if (frame % 20 === 1) { sirens = false; for (let i = 0; i < list.length; i++) if (list[i].isPolice && list[i].lightState?.siren) { sirens = true; break; } }
       const onFoot = pl.mode === 'foot';
       for (let k = 0; k < peds.length; k++) {
         const ped = peds[k]; if (!ped.alive) continue;
@@ -257,7 +256,7 @@ export function makePeds(G, world) {
             if (cr.S === undefined) cr.S = signalAt(cr.x, cr.z);
             const walk = cr.S ? (ax ? cr.S.walkEW : cr.S.walkNS) : 1;
             // at the kerb: wait for the walk signal (someone running from gunfire stops there too, rather than run out under the cars)
-            if (d > cr.half + 0.25) { if (walk !== 1 || sirens) top = 0; }
+            if (d > cr.half + 0.25 && walk !== 1) top = 0;
             else if (walk !== 1 && !running) top = ped.walk * 1.35;          // caught in the road as it changes: hurry
             break;
           }

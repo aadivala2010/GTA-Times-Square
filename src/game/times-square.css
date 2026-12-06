@@ -15,13 +15,6 @@
 #hud.ts-hud #h-stat .ico { width: 5.1em; height: 2.6em; }
 #hud.ts-hud #h-stat .big { -webkit-text-stroke: .055em #131313; paint-order: stroke fill; }
 #hud.ts-hud #h-stat .big small { color: #d6d6d6; }
-#hud.ts-hud #h-heat { top: calc(var(--my) + 4.4vh); }
-#hud.ts-hud #h-heat .stars { gap: .22em; }
-#hud.ts-hud #h-heat svg { width: 2.5em; height: 2.5em; stroke: #171717; stroke-width: 1.6; fill: #393939; }
-#hud.ts-hud #h-heat svg.on { fill: #f8f8f8; }
-#hud.ts-hud #h-heat .sub { display: none; }
-#hud.ts-hud #h-heat.evading svg.on { animation: ts-search .65s steps(2,end) infinite; }
-@keyframes ts-search { 50% { fill: #848484; } }
 #hud.ts-hud #h-location { position: absolute; right: var(--mx); bottom: var(--my); text-align: right; opacity: 0; transition: opacity .55s;
   font: italic 3.8vh/1.09 "SignPainter", "Brush Script MT", Georgia, serif; color: white; text-shadow: 0 .09em .13em #111; }
 #hud.ts-hud #h-location.on { opacity: 1; }
@@ -53,7 +46,6 @@
 #hud.ts-hud #h-end .well { left: 0; width: 100%; top: 49%; bottom: auto; padding: 0; margin: 0; transform: translateY(-50%); text-align: center; overflow: visible; }
 #hud.ts-hud #h-end .word { display: inline-block; padding: 0; border: 0; background: none; font: 900 10.8vh/1 "Changa One", Impact, sans-serif; letter-spacing: -.045em;
   color: #cb4545; text-shadow: 0 .035em .06em #111; transform: scale(1.08); transform-origin: center; transition: opacity .22s, transform .34s ease-out; }
-#hud.ts-hud #h-end.booked .word { color: #82a9c8; }
 #hud.ts-hud #h-end.w .word { transform: scale(1); }
 #hud.ts-hud #h-end .meta { left: 15%; width: 70%; top: 59%; bottom: auto; margin: 0; text-align: center; }
 #hud.ts-hud #h-end .meta .lbl { display: none; }

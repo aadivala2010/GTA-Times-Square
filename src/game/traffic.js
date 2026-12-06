@@ -1,11 +1,11 @@
 // Civilian traffic: ordinary cars driving the streets with their lights on.
 // Interface used by src/game/index.js:  const traffic = makeTraffic(G, world);  traffic.update(dt);
-// traffic.cars is the list of Vehicle objects it controls (read by the playthrough bot and the police AI).
+// traffic.cars is the list of Vehicle objects it controls.
 //
 // Each car follows a lane (a line along one street, right-hand side), plans a move at every
 // intersection (straight, right from the kerb lane, left from the centre lane), obeys the signal at
 // the stop bar, keeps a gap to whatever is ahead of it (cars, people, a fixed camera), pulls aside
-// and stops for sirens and for the player's car coming up fast, and leaves by the road closures.
+// and stops for the player's car coming up fast, and leaves by the road closures.
 //
 // The cars are moved on rails by this file rather than by the driving physics: seventeen simulated
 // cars cost 1.4 ms a frame in collision tests alone. To the vehicles module they are "parked" cars
@@ -172,14 +172,13 @@ export function makeTraffic(G, world) {
   }
 
   // ---- per-frame scratch -------------------------------------------------------------------------
-  const movers = [], sirens = [], people = [];   // people: x, z, standoff, how far to the side still counts
+  const movers = [], people = [];   // people: x, z, standoff, how far to the side still counts
   const info = { spawned: 0, left: 0, crashed: 0, warn: '', recs };   // for debugging: world.traffic.info
   let pcar = null, spawnT = 1.5;
   const roadBand = (x, z) => { for (const s of level.streets) if (Math.abs((s.axis === 'x' ? z : x) - s.c) < s.half + 0.2) return true; return false; };
 
   function threatened(t, fx, fz) {
     const v = t.v;
-    for (const o of sirens) { const dx = o.pos.x - v.pos.x, dz = o.pos.z - v.pos.z; if (dx * dx + dz * dz < 55 * 55) return true; }
     if (pcar) {
       const dx = pcar.pos.x - v.pos.x, dz = pcar.pos.z - v.pos.z, d2 = dx * dx + dz * dz;
       if (d2 < 60 * 60) {
@@ -388,16 +387,15 @@ export function makeTraffic(G, world) {
     cars,
     update(dt) {
       if (!(dt > 0)) return;
-      movers.length = 0; sirens.length = 0; people.length = 0;
+      movers.length = 0; people.length = 0;
       const list = G.vehicles.list, pl = world.player;
-      for (let i = 0; i < list.length; i++) { const o = list[i]; if (o.parked) continue; movers.push(o); if (o.isPolice && o.lightState?.siren) sirens.push(o); }
+      for (let i = 0; i < list.length; i++) { const o = list[i]; if (o.parked) continue; movers.push(o); }
       for (let i = 0; i < cars.length; i++) movers.push(cars[i]);
       for (let i = 0; i < wrecks.length; i++) if (wrecks[i].rest) movers.push(wrecks[i].v);
       pcar = pl.mode === 'car' && pl.vehicle && Math.abs(pl.vehicle.speed) > 12 ? pl.vehicle : null;
       if (pl.mode === 'foot' && pl.alive) people.push(pl.pos.x, pl.pos.z, 1.4, 2.3);
       const peds = world.peds?.peds;
       if (peds) for (let i = 0; i < peds.length; i++) { const p = peds[i]; if (!p.alive) continue; const q = p.char.pos; if (roadBand(q.x, q.z)) people.push(q.x, q.z, 1.2, 2.9); }
-      for (const a of world.actors) if (a.kind === 'cop' && a.alive) people.push(a.char.pos.x, a.char.pos.z, 1.2, 2.3);
       // a camera that is not the player's (title screen, fixed shots) standing in the road is given room like a person
       const cam = G.camera.position;
       if ((world.session?.phase === 'title' || G.shots?.active) && cam.y < 2.6) people.push(cam.x, cam.z, 4.5, 1.6);

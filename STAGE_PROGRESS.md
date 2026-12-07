@@ -70,3 +70,10 @@
 - Reduced fine normal-map detail on asphalt, road paint, and sidewalks so nearby surfaces read as solid rather than grainy. Kept the existing scanned color textures and rain-only wetness response.
 - `pnpm build`: passed; `git diff --check`: passed.
 - Browser gameplay and runtime FPS measurement deferred at the user's explicit request to finish coding first.
+- Commit: `f7bbb49` (pushed to `main`).
+
+### V4 — Default laptop settings
+
+- Normal gameplay now defaults to `q=low` and `pr=0.75` when those URL parameters are absent. Explicit URL values still override both defaults; screenshot and showcase test modes keep their existing defaults.
+- `pnpm build` and `git diff --check`: passed.
+- Browser gameplay and runtime FPS measurement remain deferred at the user's request.

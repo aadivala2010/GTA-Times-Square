@@ -76,7 +76,7 @@ async function main() {
     rng: makeRng(Number(params.seed || level.seed)),
     events: makeEvents(),
     time: { t: 0, dt: 0, frame: 0 },
-    quality: pickQuality(params.q || (testMode ? 'test' : 'high')),
+    quality: pickQuality(params.q || (testMode ? 'test' : 'low')),
     assets: makeAssets(),
     collision: makeCollision(),
     input: makeInput(canvas, { padLook: params.padlook, phoneSpread: params.phonespread }),
@@ -125,13 +125,11 @@ async function main() {
     catch (e) { console.error('[boot] render pipeline failed, using baseline: ' + (e && e.stack || e)); }
   }
   if (!G.render) G.render = await (await import('./core/baseline_render.js')).create(G, canvas);
-  // Internal resolution. The picture is rendered at the display's own device pixels (a Retina
-  // screen is devicePixelRatio 2, so four times the pixels of the window), capped at 2. `?pr=1.5`
-  // pins it; key P cycles auto / 1x / 1.5x / 2x; in auto the loop below lowers it only to protect
-  // a 30 fps floor. Frame rate above that floor is deliberately traded for sharpness.
+  // Default gameplay output is 0.75x; ?pr= pins another ratio. The test harness keeps its
+  // device-pixel default. Key P cycles auto / 1x / 1.5x / 2x; auto can adjust for frame rate.
   const prCap = () => Math.min(window.devicePixelRatio || 1, 2);
-  let prMode = params.pr ? 'pinned' : 'auto';
-  let dynPr = params.pr ? Number(params.pr) : prCap();
+  let prMode = testMode && !params.pr ? 'auto' : 'pinned';
+  let dynPr = params.pr ? Number(params.pr) : (testMode ? prCap() : 0.75);
   const resize = () => {
     const w = Number(params.w) || window.innerWidth, h = Number(params.h) || window.innerHeight;
     if (prMode === 'auto' && dynPr > prCap()) dynPr = prCap();   // the window moved to a lower-density display

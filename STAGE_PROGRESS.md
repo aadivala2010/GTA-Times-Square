@@ -85,3 +85,10 @@
 - Normal gameplay now defaults to `q=low` and `pr=0.75` when those URL parameters are absent. Explicit URL values still override both defaults; screenshot and showcase test modes keep their existing defaults.
 - `pnpm build` and `git diff --check`: passed.
 - Browser gameplay and runtime FPS measurement remain deferred at the user's request.
+- Commit: `34335a2` (pushed to `main`).
+
+### V5 — Cleaner dry surfaces and distance view
+
+- Confirmed the gritty look is built into the material shader: close-range procedural speckle, scanned pavement color noise, dark stains and gum, plus a separate distance haze. Film grain is already off by default.
+- Reduced artificial close-range speckle on walls, reduced scan color contrast and fine AO shading on asphalt/sidewalks, and softened dry pavement stains while retaining road cracks, rain wetness and reflections. Reduced the default distance haze; `?haze=` still overrides it.
+- `pnpm build` and `git diff --check`: passed. Browser appearance and laptop FPS remain unverified because the user requested testing later.

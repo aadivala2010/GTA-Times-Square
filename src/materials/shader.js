@@ -49,6 +49,7 @@ uniform float uRfLow;   // 1 while the wet-road mirror pass is drawing: skip wha
 uniform float uRfScale;
 uniform vec3 uRfTint;
 uniform vec3 uRfTint2;
+uniform vec4 uRfClean; // scan average RGB, colour-speckle reduction
 uniform vec4 uRfP0;   // roughMul, roughAdd, metal, normal strength
 uniform vec4 uRfP1;   // porosity, macro variation, grime, paint cover (0 = no paint layer)
 uniform vec4 uRfP2;   // wet roughness (high points), wet roughness (pits), micro relief at puddle rims, paint roughness
@@ -210,13 +211,10 @@ void rfSurface() {
     nrm = normalize(mix(nrm, mix(nrm, mn, 0.2), cover));
   }
 
-  // ---- close range: relief and speckle finer than the scan resolves. Within a few metres a 1k or 2k
-  // scan is magnified, so the surface would go smooth exactly where the camera looks hardest; a fine
-  // noise (features of 2 to 7 mm) carries the grain of brick, stone and render down to the pixel.
-  // Scaled by the material's own normal strength, so polished metal and glass stay clean.
+  // ---- close-range relief: retain a little fine texture without coating walls in speckle.
   #ifndef RF_OBJECT
   {
-    float dK = smoothstep(7.0, 1.0, camD) * clamp(uRfP0.w, 0.0, 1.5) * (1.0 - uRfLow);
+    float dK = smoothstep(7.0, 1.0, camD) * clamp(uRfP0.w, 0.0, 1.5) * 0.4 * (1.0 - uRfLow);
     vec2 uvD = uvN / 0.23; vec2 dDx = dFdx(uvD), dDy = dFdy(uvD);
     if (dK > 0.001) {
       const float de = 1.5 / 256.0;
@@ -226,8 +224,8 @@ void rfSurface() {
       vec3 dT = wy > 0.5 ? vec3(1.0, 0.0, 0.0) : tanT * sign(dot(vec2(tanT.x, tanT.z), vec2(0.9, 0.7)));
       vec3 dB = wy > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
       nrm = normalize(nrm - (dT * hx + dB * hy) * (2.0 * dK));
-      base *= 1.0 + (h0 - 0.5) * 0.20 * dK;
-      rough = clamp(rough + (0.5 - h0) * 0.10 * dK, 0.0, 1.0);
+      base *= 1.0 + (h0 - 0.5) * 0.08 * dK;
+      rough = clamp(rough + (0.5 - h0) * 0.04 * dK, 0.0, 1.0);
     }
   }
   #endif
@@ -302,6 +300,7 @@ void rfSurface() {
     nB.xy = vec2(RC * nB.x + RS * nB.y, -RS * nB.x + RC * nB.y);
     alb += textureGrad(tRfAlb, uvB, gBx, gBy).rgb * bm; nt += nB * bm; arm += textureGrad(tRfArm, uvB, gBx, gBy).rgb * bm;
   }
+  alb = mix(alb, uRfClean.rgb, uRfClean.a);
   arm = mix(arm, vec3(1.0, arm.g, 0.0), uRfP3.x);
   // the same normal map again, much finer, for the first few metres in front of the camera
   float nearK = smoothstep(14.0, 1.5, camD);
@@ -310,7 +309,7 @@ void rfSurface() {
     vec4 dnt = textureGrad(tRfNor, uvD, gDx, gDy);
     float dAO = textureGrad(tRfArm, uvD, gDx, gDy).r;
     nt.xy += (dnt.xy * 2.0 - 1.0) * uRfP1.w * nearK;
-    alb *= mix(1.0, 0.55 + 0.62 * dAO, nearK * (1.0 - uRfP3.x));
+    alb *= mix(1.0, 0.84 + 0.20 * dAO, nearK * (1.0 - uRfP3.x));
     arm.r = mix(arm.r, arm.r * (0.5 + 0.62 * dAO), nearK * (1.0 - uRfP3.x));
   }
 
@@ -322,7 +321,7 @@ void rfSurface() {
 
   #if RF_KIND == 1 || RF_KIND == 4
     // ---- asphalt: age, wheel tracks, oil, trench repairs, cracks and tar seals
-    base *= 0.74 + 0.52 * nzL.r;
+    base *= 0.88 + 0.24 * nzL.r;
     base = mix(base, base * vec3(1.10, 1.03, 0.90), nzM.g * 0.45);
     float lane = abs(mod(sD, 3.3) - 1.65);
     float trackZone = smoothstep(-2.3, -2.7, sE);
@@ -405,11 +404,11 @@ void rfSurface() {
     vec2 sl = xz / 1.5; vec2 sc = floor(sl); vec2 sf = sl - sc;
     float sh1 = rfHash(ivec2(sc)); float sh2 = rfHash(ivec2(sc) + ivec2(57, 113)); float sh3 = rfHash(ivec2(sc) + ivec2(211, 19));
     vec2 jv = min(sf, 1.0 - sf) * 1.5; float jd = min(jv.x, jv.y);
-    base *= 0.74 + 0.44 * sh1;
+    base *= 0.88 + 0.20 * sh1;
     base = mix(base, base * vec3(1.16, 1.14, 1.10), step(0.88, sh2));
     base *= 0.84 + 0.32 * nzL.r;
     float stain = smoothstep(0.50, 0.78, nzM.r * 0.6 + nzS.g * 0.45);
-    base *= 1.0 - 0.38 * stain;
+    base *= 1.0 - 0.18 * stain;
     base = mix(base, base * vec3(1.05, 0.98, 0.86), smoothstep(0.5, 0.9, nzM.a) * 0.5);
     // the strip along the kerb takes the splash, the tyre scuffs and the dirt
     float kerbWear = smoothstep(0.75, 0.05, sE) * step(0.0, sE) * (0.45 + 0.55 * nzS.r);
@@ -431,7 +430,7 @@ void rfSurface() {
     float gh = rfHash(gi + ivec2(5, 71));
     vec2 gp = (gc + 0.22 + 0.56 * vec2(rfHash(gi + ivec2(13, 7)), rfHash(gi + ivec2(29, 43)))) * 0.37;
     float gumR = 0.010 + 0.013 * rfHash(gi + ivec2(91, 3));
-    float gum = gh < 0.20 ? 1.0 - smoothstep(gumR * 0.75, gumR, distance(xz, gp) * (1.0 + 0.3 * (nzS.b - 0.5))) : 0.0;
+    float gum = gh < 0.08 ? 1.0 - smoothstep(gumR * 0.75, gumR, distance(xz, gp) * (1.0 + 0.3 * (nzS.b - 0.5))) : 0.0;
     base = mix(base, vec3(0.045, 0.043, 0.04) * (0.6 + 1.2 * gh * 5.0 * 0.2), gum * 0.88);
     rough = mix(rough, 0.55, gum); normK *= 1.0 - 0.7 * gum;
     vec2 cuv = xz / 9.0; vec2 cgx = dFdx(cuv); vec2 cgy = dFdy(cuv);

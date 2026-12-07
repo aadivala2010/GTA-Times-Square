@@ -220,7 +220,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
     // Distance blur is opt-in; fine architecture and signs should stay legible by default.
     // ?farblur=<max radius in 1x pixels>   ?haze=<density per m>,<height falloff per m>,<most it may cover> (0 off)
     uFar: { value: new THREE.Vector4(P.farblur !== undefined ? Number(P.farblur) : 0, 0, 0, 0) },
-    uHaze: { value: (() => { const a = P.haze === '0' ? [0, 0, 0] : (P.haze || '').split(',').map(Number); return new THREE.Vector3(a[0] >= 0 && P.haze ? a[0] : HZ ? 0.0058 : 0.005, a[1] > 0 ? a[1] : HZ ? 0.011 : 0.012, a[2] > 0 ? a[2] : (P.haze === '0' ? 0 : HZ ? 0.76 : 0.7)); })() },
+    uHaze: { value: (() => { const a = P.haze === '0' ? [0, 0, 0] : (P.haze || '').split(',').map(Number); return new THREE.Vector3(a[0] >= 0 && P.haze ? a[0] : HZ ? 0.003 : 0.0025, a[1] > 0 ? a[1] : HZ ? 0.011 : 0.012, a[2] > 0 ? a[2] : (P.haze === '0' ? 0 : HZ ? 0.5 : 0.45)); })() },
     uHazeGlow: { value: new THREE.Color(0, 0, 0) },
   });
   const farBlurPx = combineMat.uniforms.uFar.value.x;

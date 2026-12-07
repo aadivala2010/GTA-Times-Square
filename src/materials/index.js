@@ -109,6 +109,7 @@ export async function create(G) {
       uRfScale: { value: def.scale || 1 },
       uRfTint: { value: tintFor(def, set, kind === 4 ? undefined : opts && opts.color) },
       uRfTint2: { value: new THREE.Vector3(pc.r, pc.g, pc.b) },
+      uRfClean: { value: new THREE.Vector4(set.avg.r, set.avg.g, set.avg.b, def.clean ?? 0) },
       uRfP0: { value: new THREE.Vector4(rough[0], rough[1], def.metal || 0, def.nor ?? 1) },
       uRfP1: { value: new THREE.Vector4(def.por ?? 0.5, def.macro ?? 0.25, def.grime ?? 0.4, GROUND_KINDS.has(kind) ? (def.detail ?? 0.7) : (def.paint || 0)) },
       uRfP2: { value: new THREE.Vector4(def.wetHi ?? 0.5, def.wetLo ?? 0.14, def.relief ?? 0.4, def.paintRough ?? 0.5) },

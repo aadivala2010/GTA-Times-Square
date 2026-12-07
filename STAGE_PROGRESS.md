@@ -1,5 +1,13 @@
 # Manhattan Drive stage progress
 
+## Controls
+
+### Keyboard navigation — WASD and arrows
+
+- Added arrow-key aliases for on-foot movement and driving throttle, brake/reverse, and steering while preserving WASD.
+- Browser visual testing and code/build testing were intentionally omitted at the user's request.
+- Commit hash: recorded in the follow-up progress update after committing.
+
 ## Stage 1A
 
 ### A1 — Baseline

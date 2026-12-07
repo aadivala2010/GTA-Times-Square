@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, angleDelta } from '../core/util.js';
 import { makeWeapons } from './weapons.js';
 import { makeDoors } from './doors.js';
-import { held, hit, keysOf, promptCap } from './bindings.js';
+import { held, hit, keysFor, promptCap } from './bindings.js';
 import { makeCamCollide, CAM_R } from './camcol.js';
 import { makeChaseCam } from './chasecam.js';
 import { VCAM } from './vertical_cam.js';
@@ -189,8 +189,9 @@ export function makePlayer(G, world) {
     const scoped = !!W.cur.scope && p.alive && p.enabled && held(I, 'aim') && !wheel && !W.reloading;
     if (scoped !== W.scoped || W.scopeShown !== scoped) { W.scoped = W.scopeShown = scoped; world.hud.scope?.(scoped); if (!p.fp) char.group.visible = !scoped; if (fpRig) fpRig.group.visible = p.fp && !scoped; }
     viewDir(f, p.yaw, 0); right.set(-f.z, 0, f.x);
-    const MK = keysOf('move');   // forward, left, back, right
-    let mf = (I.down(MK[0]) ? 1 : 0) - (I.down(MK[2]) ? 1 : 0), ms = (I.down(MK[3]) ? 1 : 0) - (I.down(MK[1]) ? 1 : 0);
+    const MK = [0, 1, 2, 3].map((i) => keysFor('move', i));   // forward, left, back, right
+    const downAny = (ks) => ks.some((k) => I.down(k));
+    let mf = (downAny(MK[0]) ? 1 : 0) - (downAny(MK[2]) ? 1 : 0), ms = (downAny(MK[3]) ? 1 : 0) - (downAny(MK[1]) ? 1 : 0);
     // the controller's left stick when no key is down: its direction, and how far it is pushed (padTilt) sets the pace
     let padTilt = 0;
     if (!mf && !ms && I.pad?.lmag) { mf = -I.pad.ly; ms = I.pad.lx; padTilt = I.pad.lmag; }
@@ -265,8 +266,8 @@ export function makePlayer(G, world) {
     W.update(dt, false, false, false);   // (no weapons from the driver's seat; grenades already thrown still go off)
     // (the triggers are analog: how far each is pulled is how much throttle or brake)
     // (the keys are all or nothing; the triggers are read as how far they are pulled, not as buttons)
-    const key = (id) => keysOf(id).some((k) => I.down(k));
-    const w = key('throttle') ? 1 : I.pad?.rt || 0, s = key('brake') ? 1 : I.pad?.lt || 0, SK = keysOf('steer');
+    const key = (id) => keysFor(id).some((k) => I.down(k));
+    const w = key('throttle') ? 1 : I.pad?.rt || 0, s = key('brake') ? 1 : I.pad?.lt || 0, SK = [keysFor('steer', 0), keysFor('steer', 1)];
     c.throttle = 0; c.brake = 0; c.analog = true;
     // F while still rolling (under 15 km/h): the brake goes on by itself and he gets out once the car has stopped
     // (W or S cancels it)
@@ -290,7 +291,7 @@ export function makePlayer(G, world) {
       // at speed asks for very little)
       // (the phone's tilt, when it steers that way: -1 full left to 1 full right, with its dead zone and full lock already
       // set on the phone, so it is used as it is, without the stick's curve)
-      const keySteer = (I.down(SK[0]) ? 1 : 0) - (I.down(SK[1]) ? 1 : 0), lx = I.pad?.lx || 0, tiltS = I.pad?.wheel;
+      const keySteer = (downAny(SK[0]) ? 1 : 0) - (downAny(SK[1]) ? 1 : 0), lx = I.pad?.lx || 0, tiltS = I.pad?.wheel;
       const want = keySteer || (tiltS != null ? -tiltS : -Math.sign(lx) * Math.abs(lx) ** 1.5), sp = Math.abs(v.speed), cur = p.steerS || 0;
       const back = want * cur < 0 || Math.abs(want) < Math.abs(cur), kTown = 1 + 0.4 * Math.exp(-((sp / 20) ** 2));
       // (up to 40% quicker hands at town speeds, as before by motorway speed; on the handbrake 1.6 -> 1.35

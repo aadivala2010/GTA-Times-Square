@@ -6,13 +6,13 @@
 //   D-pad as Up Down Left Right, the sticks as LStick and RStick). The pause screen shows them beside the keys.
 export const GROUPS = ['On foot', 'In a car', 'Weapons', 'Camera', 'Time of day and display', 'Game'];
 export const BINDINGS = [
-  { id: 'move', group: 'On foot', keys: ['KeyW', 'KeyA', 'KeyS', 'KeyD'], pad: ['LStick'], label: 'Walk (the left stick: tilt further to go faster)', where: 'player.js' },
+  { id: 'move', group: 'On foot', keys: ['KeyW', 'KeyA', 'KeyS', 'KeyD'], alternates: [['ArrowUp'], ['ArrowLeft'], ['ArrowDown'], ['ArrowRight']], pad: ['LStick'], label: 'Walk (the left stick: tilt further to go faster)', where: 'player.js' },
   { id: 'sprint', group: 'On foot', keys: ['ShiftLeft', 'ShiftRight'], pad: ['A'], hold: true, label: 'Sprint (hold), jog (tap)', where: 'player.js' },
   { id: 'jump', group: 'On foot', keys: ['Space'], pad: ['X'], label: 'Jump (a hop standing, a leap on the move)', where: 'player.js' },
   { id: 'enter', group: 'On foot', keys: ['KeyF'], pad: ['Y'], label: 'Get in a car, by the door', where: 'player.js' },
-  { id: 'throttle', group: 'In a car', keys: ['KeyW'], pad: ['RT'], label: 'Accelerate', where: 'player.js' },
-  { id: 'brake', group: 'In a car', keys: ['KeyS'], pad: ['LT'], label: 'Brake, then reverse', where: 'player.js' },
-  { id: 'steer', group: 'In a car', keys: ['KeyA', 'KeyD'], pad: ['LStick'], label: 'Steer (on a phone: tilt it like a wheel)', where: 'player.js' },
+  { id: 'throttle', group: 'In a car', keys: ['KeyW'], alternates: [['ArrowUp']], pad: ['RT'], label: 'Accelerate', where: 'player.js' },
+  { id: 'brake', group: 'In a car', keys: ['KeyS'], alternates: [['ArrowDown']], pad: ['LT'], label: 'Brake, then reverse', where: 'player.js' },
+  { id: 'steer', group: 'In a car', keys: ['KeyA', 'KeyD'], alternates: [['ArrowLeft'], ['ArrowRight']], pad: ['LStick'], label: 'Steer (on a phone: tilt it like a wheel)', where: 'player.js' },
   { id: 'handbrake', group: 'In a car', keys: ['Space'], pad: ['B'], hold: true, label: 'Handbrake', where: 'player.js' },
   { id: 'exit', group: 'In a car', keys: ['KeyF'], pad: ['Y'], label: 'Get out (when nearly stopped)', where: 'player.js' },
   { id: 'aim', group: 'Weapons', keys: ['Mouse2'], pad: ['LT'], hold: true, label: 'Aim (the sniper rifle: scope)', where: 'player.js' },
@@ -36,15 +36,20 @@ export const BINDINGS = [
 ];
 const BY = Object.fromEntries(BINDINGS.map((b) => [b.id, b]));
 export const keysOf = (id) => BY[id].keys;
+export const keysFor = (id, index) => {
+  const b = BY[id];
+  if (index === undefined) return [...b.keys, ...(b.alternates || []).flat()];
+  return [b.keys[index], ...(b.alternates?.[index] || [])].filter(Boolean);
+};
 export const keyOf = (id) => BY[id].keys[0];
 // input helpers: true if any of the action's keys is held / went down this frame
-export const held = (I, id) => BY[id].keys.some((k) => I.down(k)) || !!BY[id].pad?.some((b) => I.padDown?.(b));
-export const hit = (I, id) => BY[id].keys.some((k) => I.pressed(k)) || !!BY[id].pad?.some((b) => I.padHit?.(b));
+export const held = (I, id) => keysFor(id).some((k) => I.down(k)) || !!BY[id].pad?.some((b) => I.padDown?.(b));
+export const hit = (I, id) => keysFor(id).some((k) => I.pressed(k)) || !!BY[id].pad?.some((b) => I.padHit?.(b));
 
 // what a key is called on screen
 const NAMES = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Equal: '+', Minus: '−', Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', Enter: 'Enter', Escape: 'Esc', Mouse0: 'Left click', Mouse2: 'Right click', MouseMove: 'Mouse', Wheel: 'Mouse wheel' };
 export function capsOf(b) {
-  const ks = b.keys;
+  const ks = b.keys.flatMap((k, i) => [k, ...(b.alternates?.[i] || [])]);
   if (ks.length > 2 && ks.every((k) => k.startsWith('Digit'))) return [ks[0].slice(5) + ' – ' + ks[ks.length - 1].slice(5)];
   const out = []; for (const k of ks) { const n = NAMES[k] || k.replace(/^Key|^Digit/, ''); if (!out.includes(n)) out.push(n); }
   return b.hold ? out.map((n, i) => (i === 0 ? 'Hold ' + n : n)) : out;

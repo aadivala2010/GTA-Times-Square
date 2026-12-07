@@ -382,7 +382,7 @@ export async function create(G, canvas) {
 
   let W = 4, H = 4, Wi = 4, Hi = 4, benchMs = 0;
   // ?upscale=0|1 switches the temporal upscaler (G.render.upscale, G.render.setUpscale(on)); ?upratio=<0.5..0.95> sets its internal scale
-  const upRatio = Number(P.upratio) >= 0.5 && Number(P.upratio) <= 0.95 ? Number(P.upratio) : 0.7;
+  const upRatio = Number(P.upratio) >= 0.5 && Number(P.upratio) <= 0.95 ? Number(P.upratio) : q.name === 'low' ? q.scale : 0.7;
   let upOn = P.upscale !== undefined ? P.upscale !== '0' : UPSCALE_DEFAULT, lastSize = [4, 4, 1];
   // Textures are picked for the size they are drawn at, which under the upscaler is smaller than the size they
   // are shown at: they would come out half a mip level soft. The world materials scale their own gradients
@@ -422,11 +422,12 @@ export async function create(G, canvas) {
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
       W = Math.max(4, Math.floor(width * pixelRatio)); H = Math.max(4, Math.floor(height * pixelRatio));
-      // Temporal upscaling (dense displays only, ?upscale=0 for the native path, ?upscale=<ratio> to tune):
+      // Temporal upscaling on dense displays and on low quality, which keeps a full-size output
+      // while shading the scene at the low tier's smaller scale.
       // the scene, its mirror and the screen-space passes are drawn at `upRatio` of the output's pixel
       // ratio, shifted by a different fraction of a pixel every frame, and post.js gathers those frames
       // into a full-resolution history, so a frame shades only upRatio squared of the output's pixels.
-      const up = upOn && pixelRatio >= 1.5, ipr = up ? pixelRatio * upRatio : pixelRatio;
+      const up = upOn && (pixelRatio >= 1.5 || q.name === 'low'), ipr = up ? pixelRatio * upRatio : pixelRatio;
       api.upscaling = up; api.upscale = upOn; mipScale.value = up ? upRatio : 1; mipBias.x = up ? Math.log2(upRatio) : 0; lastSize = [width, height, pixelRatio];
       Wi = up ? Math.max(4, Math.floor(width * ipr)) : W; Hi = up ? Math.max(4, Math.floor(height * ipr)) : H;
       // Four samples a pixel at 1x; two once the picture is rendered at 1.75x or more, where a pixel is a

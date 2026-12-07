@@ -217,8 +217,9 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
     uHasRays: { value: false }, uAOOn: { value: q.ao ? 1 : 0 }, uAOPower: { value: Number(P.aopow || 1.35) },
     uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uCamY: { value: 1.7 },
     uFogColor: { value: new THREE.Color() }, uFogDensity: { value: 0.004 },
-    // ?farblur=<max radius in 1x pixels> (0 off, default 1.4)   ?haze=<density per m>,<height falloff per m>,<most it may cover> (0 off)
-    uFar: { value: new THREE.Vector4(P.farblur !== undefined ? Number(P.farblur) : HZ ? 2.4 : 1.4, 0, 0, 0) },
+    // Distance blur is opt-in; fine architecture and signs should stay legible by default.
+    // ?farblur=<max radius in 1x pixels>   ?haze=<density per m>,<height falloff per m>,<most it may cover> (0 off)
+    uFar: { value: new THREE.Vector4(P.farblur !== undefined ? Number(P.farblur) : 0, 0, 0, 0) },
     uHaze: { value: (() => { const a = P.haze === '0' ? [0, 0, 0] : (P.haze || '').split(',').map(Number); return new THREE.Vector3(a[0] >= 0 && P.haze ? a[0] : HZ ? 0.0058 : 0.005, a[1] > 0 ? a[1] : HZ ? 0.011 : 0.012, a[2] > 0 ? a[2] : (P.haze === '0' ? 0 : HZ ? 0.76 : 0.7)); })() },
     uHazeGlow: { value: new THREE.Color(0, 0, 0) },
   });
@@ -568,7 +569,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
       float l = luma( c );
       c += n * uGrain * ( 0.35 + 0.65 * ( 1.0 - l ) ) * smoothstep( 0.0, 0.06, l + 0.02 );
       gl_FragColor = vec4( c, 1.0 );
-    }`, { tSrc: { value: ldr.texture }, uTexel: { value: new THREE.Vector2() }, uGrain: { value: Number(P.grain ?? 0.03) }, uSeed: { value: 0 }, uSharp: { value: Number(P.sharp ?? 0.8) } });
+    }`, { tSrc: { value: ldr.texture }, uTexel: { value: new THREE.Vector2() }, uGrain: { value: Number(P.grain ?? 0) }, uSeed: { value: 0 }, uSharp: { value: Number(P.sharp ?? 0.8) } });
 
   // ---- debug view ------------------------------------------------------------------------------
   const debugMat = mat(DEPTH + /* glsl */`
@@ -611,7 +612,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
       // quarter of the size, is eased a little so dark walls do not look noisy.
       const hi = Math.min(1, Math.max(0, pixelRatio - 1));
       if (P.sharp === undefined) finalMat.uniforms.uSharp.value = upscaled ? Number(P.upsharp || 1.0) : 0.8 - 0.4 * hi;   // (a mild lift after the upscaler's gathering)
-      if (P.grain === undefined) finalMat.uniforms.uGrain.value = (G.level.todLevel || G.level.id) === 'times_square' ? .014 - .003*hi : .03 - .006*hi;
+      if (P.grain === undefined) finalMat.uniforms.uGrain.value = 0;
       const ihw = Math.max(2, iw >> 1), ihh = Math.max(2, ih >> 1), hw = Math.max(2, w >> 1), hh = Math.max(2, h >> 1);
       aoA.setSize(ihw, ihh); aoB.setSize(ihw, ihh);
       raysRT.setSize(Math.max(2, iw >> 2), Math.max(2, ih >> 2));

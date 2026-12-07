@@ -56,4 +56,11 @@
 
 - Clear-weather time-of-day presets now leave ground dry. The planar road-reflection pass runs only while the ground is wet, including the brief drying period after rain.
 - `pnpm build` and `git diff --check`: passed. Browser gameplay test deferred at the user's explicit request to finish coding first.
+- Commit: `a1f0595` (pushed to `main`).
+
+### V2 — Clear low-quality output
+
+- Low quality now keeps the requested output pixel ratio and uses the existing temporal upscaler to shade the scene at 70% resolution. Distance blur and film grain are off by default; URL overrides still work.
+- Browser gameplay test deferred at the user's explicit request to finish coding first.
+- `pnpm build` and `git diff --check`: passed. Browser gameplay and runtime FPS were not measured at the user's request.
 - Commit hash will be recorded in the next progress update.

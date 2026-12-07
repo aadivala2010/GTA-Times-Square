@@ -135,7 +135,10 @@ async function main() {
   const resize = () => {
     const w = Number(params.w) || window.innerWidth, h = Number(params.h) || window.innerHeight;
     if (prMode === 'auto' && dynPr > prCap()) dynPr = prCap();   // the window moved to a lower-density display
-    G.render.resize(w, h, dynPr * (testMode ? 1 : G.quality.scale));
+    // Low shades fewer scene pixels through the temporal upscaler, but keeps its output at the
+    // requested pixel ratio. Otherwise ?pr=1 still produced a 0.7x canvas and blurry signs.
+    const scale = testMode || G.quality.name === 'low' ? 1 : G.quality.scale;
+    G.render.resize(w, h, dynPr * scale);
   };
   // A short on-screen note (resolution changes). Lives outside the HUD so it also works in showcases.
   let noteEl = null, noteTimer = 0;

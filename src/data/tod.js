@@ -69,7 +69,7 @@ export const TOD = {
     sun: { azimuth: Math.PI / 2 + 0.05, minElevation: 0.07, maxElevation: 0.1, color: 0xff8458, intensity: 28 },
     fog: { density: 0.0012, cool: 0.85, warm: 0.9 },
     post: { exposure: 1.12, bloom: 0.34, bloomThresh: 1.4, vignette: 0.36, black: 0.003, pivot: 0.42, contrast: 1.12, sat: 1.25, white: 1.04, rays: 0.7, tone: [0.98, 0.95, 1.1, 1.08, 0.97, 0.97] },
-    wetness: 0.15,
+    wetness: 0,
     glassSky: 1.0,
     lights: { street: 0.8, buildings: 0.85, props: 0.8, vehicle: 0.8, billboards: 0.9 },
     glow: { fixtures: 0.85, windows: 0.75, windowsOn: 0.6, signs: 0.95, neon: 1.0, interiors: 0.95, spill: 0.6, shopGlass: 0.6, props: 0.85, skyline: 0.7, skylineLamps: 0.8, skylineCars: 0.8, screens: 0.95 },
@@ -77,7 +77,7 @@ export const TOD = {
     mist: 0.3,
   },
 
-  // ---- midday: clear daylight, dry streets with a few puddles left. --------------------------
+  // ---- midday: clear daylight, dry streets. -------------------------------------------------
   midday: {
     label: 'Day',
     // (wave 5: a photographic daylight, not a bright game one: exposure held down so pale stone and white shirts stay
@@ -86,7 +86,7 @@ export const TOD = {
     sun: { azimuth: Math.PI * 0.75, minElevation: 1.1, maxElevation: 1.18, color: 0xffe9cf, intensity: 17 },
     fog: { density: 0.0017, cool: 0.95, warm: 0.3 },
     post: { exposure: 1.12, bloom: 0.12, bloomThresh: 2.6, vignette: 0.34, black: 0.006, pivot: 0.44, contrast: 1.26, sat: 1.08, white: 0.97, rays: 0.12, tone: [0.95, 0.99, 1.07, 1.05, 1.0, 0.93] },
-    wetness: 0.22,
+    wetness: 0,
     glassSky: 0.55,
     lights: { street: 0, buildings: 0, props: 0, vehicle: 0.12 },
     glow: { fixtures: 0, windows: 0, windowsOn: 0, signs: 0.12, neon: 0.1, interiors: 0.6, spill: 0, shopGlass: 0, props: 0.1, skyline: 0, skylineLamps: 0, skylineCars: 0 },
@@ -103,7 +103,7 @@ export const TOD = {
     sun: { dir: [0.28, 0.86, 0.42], color: 0x9fb4e6, intensity: 0.22 },
     fog: { density: 0.0017, cool: 2.6, warm: 1.4 },
     post: { exposure: 1.0, bloom: 0.46, bloomThresh: 1.25, vignette: 0.44, black: 0.002, pivot: 0.4, contrast: 1.22, sat: 1.32, white: 1.12, rays: 0.2, tone: [0.96, 1.0, 1.08, 1.03, 1.0, 0.97] },
-    wetness: 0.85,
+    wetness: 0,
     glassSky: 0.6,
     lights: { street: 1, buildings: 1, props: 1, vehicle: 1, billboards: 1 },
     glow: { fixtures: 1, windows: 1.05, windowsOn: 0.9, signs: 1.15, neon: 1.1, interiors: 1.05, spill: 1.1, shopGlass: 1, props: 1, skyline: 1.15, skylineLamps: 1, skylineCars: 1, screens: 1 },
@@ -117,13 +117,12 @@ export const TOD = {
 // post, lights, glow).
 // Times Square: each hour is its own weather.
 //   midday  a clear blue day with broken cloud: the sun high in the south-south-west so it reaches down
-//           the avenue, hard short shadows, paving nearly dry
+//           the avenue, hard short shadows, dry paving
 //   sunset  a cinematic sunset: pink-orange horizon, purple sky, the sun on the skyline down the cross streets,
 //           cool purple shade in the streets, the screens and signs on
 //   night   the base table's night (tuned here)
-// Downtown: its night is the delivered dusk picture (sun just set, sky glow in the west, everything wet), so the
-// level's default look is unchanged; only the name moved.
-const DUSK_AS_NIGHT = { sky: TOD.dusk.sky, sun: TOD.dusk.sun, fog: TOD.dusk.fog, post: TOD.dusk.post, wetness: TOD.dusk.wetness, glassSky: TOD.dusk.glassSky, lights: TOD.dusk.lights, glow: TOD.dusk.glow, mist: TOD.dusk.mist };
+// Downtown keeps the delivered dusk lighting at night; ground wetness follows weather.
+const DUSK_AS_NIGHT = { sky: TOD.dusk.sky, sun: TOD.dusk.sun, fog: TOD.dusk.fog, post: TOD.dusk.post, wetness: 0, glassSky: TOD.dusk.glassSky, lights: TOD.dusk.lights, glow: TOD.dusk.glow, mist: TOD.dusk.mist };
 const SKY_WORLD = (id) => '/assets/world/' + id + '/' + id + '_2k.hdr';
 export const TOD_LEVEL = {
   downtown: {
@@ -139,7 +138,7 @@ export const TOD_LEVEL = {
       fog: { density: .00094, cool: .92, warm: .34 },
       post: { exposure: 1.30, bloom: .15, bloomThresh: 2.35, vignette: .17, black: .0006, pivot: .40, contrast: 1.10, sat: 1.10, white: 1.02, rays: .25, shoulder: .44, tone: [.94,1,1.065,1.045,1,.95] },
       rainLook: { exposure: 1.09, bloom: 1.20, fog: 1.95, skyMix: 1, skyGain: .54 },
-      wetness: .10, glassSky: .70,
+      wetness: 0, glassSky: .70,
     },
     sunset: {
       sky: { gain: .97, sat: 1.43, contrast: 1.13, env: 1.55 },
@@ -153,7 +152,7 @@ export const TOD_LEVEL = {
       fog: { density: .00140 },
       post: { exposure: 1.06, bloom: .32, bloomThresh: 1.65, vignette: .26, black: .00045, contrast: 1.10, sat: 1.16, white: 1.06, shoulder: .54, tone: [.91,.97,1.10,1.045,1,.955] },
       rainLook: { exposure: 1.04, bloom: 1.30, fog: 1.68, skyMix: .78, skyGain: .49 },
-      wetness: .24,
+      wetness: 0,
     },
   },
 };

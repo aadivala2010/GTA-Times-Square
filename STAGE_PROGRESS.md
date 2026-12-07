@@ -49,3 +49,11 @@
 - Restored those systems from the last committed free-roam version. The mission-free title/roam lifecycle and Stage 1A pedestrian and traffic defaults remain in place.
 - `pnpm build` and `git diff --cached --check`: passed. Browser and visual gameplay tests were not run at the user's request.
 - Restoration commit: `e7721e9363201e1bb3a9f594b273b21334b3dd10` (pushed to `main`).
+
+## Visual clarity and weather
+
+### V1 — Rain-only road wetness
+
+- Clear-weather time-of-day presets now leave ground dry. The planar road-reflection pass runs only while the ground is wet, including the brief drying period after rain.
+- `pnpm build` and `git diff --check`: passed. Browser gameplay test deferred at the user's explicit request to finish coding first.
+- Commit hash will be recorded in the next progress update.

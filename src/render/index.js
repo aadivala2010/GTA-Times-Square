@@ -513,6 +513,10 @@ export async function create(G, canvas) {
       }
 
       camera.updateMatrixWorld();
+      // A clear street has no water film to mirror. Rain (and the brief drying period)
+      // re-enables the pass as soon as the materials report actual wetness.
+      planar.enabled = planarOn && (G.mats?.uniforms?.uWetness?.value ?? G.tod?.cur?.wetness ?? 0) > 0.001;
+      if (!planar.enabled) planar.uniforms.uPlanarOn.value = 0;
       if (wu.on) warmScan();
       sky.dome.position.copy(camera.position);
       cascades.update(camera, G.time.frame);

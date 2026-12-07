@@ -6,7 +6,13 @@
 
 - Added arrow-key aliases for on-foot movement and driving throttle, brake/reverse, and steering while preserving WASD.
 - Browser visual testing and code/build testing were intentionally omitted at the user's request.
-- Commit: `6a5bb58` (local; progress-file update follows before push).
+- Commit: `6a5bb58` (pushed to `main`).
+
+### Driving seat follows the car
+
+- Fixed arrow steering calling a helper scoped only to walking. That exception stopped the driver's seated position from updating while the vehicle simulation continued.
+- W/S and arrow steering work independently, including W + Left and S + Right. Binding combinations checked with Node; `pnpm build` and `git diff --check` passed.
+- Browser gameplay was not run; the user previously asked to defer browser testing.
 
 ## Stage 1A
 

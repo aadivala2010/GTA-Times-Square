@@ -291,7 +291,7 @@ export function makePlayer(G, world) {
       // at speed asks for very little)
       // (the phone's tilt, when it steers that way: -1 full left to 1 full right, with its dead zone and full lock already
       // set on the phone, so it is used as it is, without the stick's curve)
-      const keySteer = (downAny(SK[0]) ? 1 : 0) - (downAny(SK[1]) ? 1 : 0), lx = I.pad?.lx || 0, tiltS = I.pad?.wheel;
+      const keySteer = (SK[0].some((k) => I.down(k)) ? 1 : 0) - (SK[1].some((k) => I.down(k)) ? 1 : 0), lx = I.pad?.lx || 0, tiltS = I.pad?.wheel;
       const want = keySteer || (tiltS != null ? -tiltS : -Math.sign(lx) * Math.abs(lx) ** 1.5), sp = Math.abs(v.speed), cur = p.steerS || 0;
       const back = want * cur < 0 || Math.abs(want) < Math.abs(cur), kTown = 1 + 0.4 * Math.exp(-((sp / 20) ** 2));
       // (up to 40% quicker hands at town speeds, as before by motorway speed; on the handbrake 1.6 -> 1.35

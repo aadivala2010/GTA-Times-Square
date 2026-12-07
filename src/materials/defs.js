@@ -39,14 +39,14 @@ const tile = (color) => ({ set: 'tile', scale: 0.6, color, rough: [1, 0], nor: 1
 
 export const DEFS = {
   // ---- ground
-  asphalt_wet: { set: 'asphalt', kind: 1, scale: 3.0, mul: 0.9, nor: 1.9, detail: 0.8, por: 1, wetHi: 0.31, wetLo: 0.078, relief: 0.55 },
-  asphalt_dry: { set: 'asphalt', kind: 1, scale: 3.0, mul: 0.9, nor: 2.1, detail: 1.1, por: 1, wetHi: 0.34, wetLo: 0.08, relief: 0.55, wet: 0 },
+  asphalt_wet: { set: 'asphalt', kind: 1, scale: 3.0, mul: 0.9, nor: 0.95, detail: 0.2, por: 1, wetHi: 0.31, wetLo: 0.078, relief: 0.55 },
+  asphalt_dry: { set: 'asphalt', kind: 1, scale: 3.0, mul: 0.9, nor: 1.0, detail: 0.25, por: 1, wetHi: 0.34, wetLo: 0.08, relief: 0.55, wet: 0 },
   asphalt_patch: { set: 'asphalt', kind: 1, scale: 2.2, mul: 0.6, nor: 0.9, rough: [0.92, 0], por: 1, wetHi: 0.45, wetLo: 0.10, relief: 0.4 },
-  sidewalk_concrete: { set: 'sidewalk', kind: 2, scale: 2.5, mul: 0.66, nor: 0.7, detail: 0.25, por: 0.95, wetHi: 0.26, wetLo: 0.07, relief: 0.2 },
+  sidewalk_concrete: { set: 'sidewalk', kind: 2, scale: 2.5, mul: 0.66, nor: 0.5, detail: 0.08, por: 0.95, wetHi: 0.26, wetLo: 0.07, relief: 0.2 },
   curb: { set: 'sidewalk', kind: 3, scale: 2.5, recolor: 0.55, color: 0x8f8f8c, mul: 1.15, nor: 1.0, por: 0.8, macro: 0.35, grime: 0.85 },
   alley_concrete: { set: 'concrete_floor', kind: 5, scale: 2.0, mul: 0.8, nor: 1.1, por: 0.95, grime: 1, wetHi: 0.5, wetLo: 0.14, relief: 0.35 },
-  road_paint_white: { set: 'asphalt', kind: 4, scale: 3.0, mul: 0.9, nor: 1.9, detail: 0.8, por: 1, paintColor: 0xdad8d0, wetHi: 0.31, wetLo: 0.078, relief: 0.55, offset: true },
-  road_paint_yellow: { set: 'asphalt', kind: 4, scale: 3.0, mul: 0.9, nor: 1.9, detail: 0.8, por: 1, paintColor: 0xd9a514, wetHi: 0.31, wetLo: 0.078, relief: 0.55, offset: true },
+  road_paint_white: { set: 'asphalt', kind: 4, scale: 3.0, mul: 0.9, nor: 0.95, detail: 0.2, por: 1, paintColor: 0xdad8d0, wetHi: 0.31, wetLo: 0.078, relief: 0.55, offset: true },
+  road_paint_yellow: { set: 'asphalt', kind: 4, scale: 3.0, mul: 0.9, nor: 0.95, detail: 0.2, por: 1, paintColor: 0xd9a514, wetHi: 0.31, wetLo: 0.078, relief: 0.55, offset: true },
   roof_tar: { set: 'grain', kind: 5, scale: 0.9, color: 0x1c1c1e, rough: [1.7, 0], nor: 1.4, por: 0.5, grime: 0.6, wetHi: 0.4, wetLo: 0.1, relief: 0.2 },
   gravel: { set: 'asphalt', kind: 5, scale: 1.4, recolor: 0.8, color: 0x6a665f, nor: 1.8, por: 0.9, grime: 0, wetHi: 0.55, wetLo: 0.2, relief: 1.2 },
   dirt: { set: 'concrete_floor', kind: 5, scale: 1.7, recolor: 0.9, color: 0x3d3329, nor: 1.4, rough: [1.1, 0.05], por: 1, grime: 0.3, wetHi: 0.55, wetLo: 0.12, relief: 0.6 },

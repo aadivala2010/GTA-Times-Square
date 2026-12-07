@@ -106,3 +106,4 @@
 - Verified in headless Chrome (SwiftShader, 1280x720) at device pixel ratios 1 and 2. Canvas went from 960x540 to 1280x720; the shaded scene stayed at 671x377 to 672x378, so the scene cost is unchanged. Reported `gpuMs` moved 16.1 to 18.1 at ratio 2, which is the larger presentation chain. Screenshots at both ratios show sharper billboard lettering, road signs and window grids than the previous default.
 - `pnpm build`: passed.
 - Not measured: real-laptop frame rate. The headless renderer is software (SwiftShader) and does not represent a GPU. Confirm with the in-game frame rate counter; `?upratio=0.6` is the next step up in sharpness and `?pr=0.75` restores the previous presentation if it is too slow.
+- Commit: `24da6f4` (pushed to `main`).

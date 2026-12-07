@@ -125,16 +125,20 @@ async function main() {
     catch (e) { console.error('[boot] render pipeline failed, using baseline: ' + (e && e.stack || e)); }
   }
   if (!G.render) G.render = await (await import('./core/baseline_render.js')).create(G, canvas);
-  // Default gameplay output is 0.75x; ?pr= pins another ratio. The test harness keeps its
-  // device-pixel default. Key P cycles auto / 1x / 1.5x / 2x; auto can adjust for frame rate.
+  // Default gameplay output is 1x (CSS pixels), so the browser blits the canvas without stretching it:
+  // at 0.75x the picture was shaded at 0.525 and then resampled twice (upscaler, then browser), which
+  // is what made the game look blurry and grainy. The low tier still shades the scene at 0.525 through
+  // the temporal upscaler, so this costs only the presentation passes, not the scene. `?pr=` pins
+  // another ratio; the test harness keeps its device-pixel default. Key P cycles auto / 1x / 1.5x / 2x;
+  // auto can adjust for frame rate.
   const prCap = () => Math.min(window.devicePixelRatio || 1, 2);
   let prMode = testMode && !params.pr ? 'auto' : 'pinned';
-  let dynPr = params.pr ? Number(params.pr) : (testMode ? prCap() : 0.75);
+  let dynPr = params.pr ? Number(params.pr) : (testMode ? prCap() : 1);
   const resize = () => {
     const w = Number(params.w) || window.innerWidth, h = Number(params.h) || window.innerHeight;
     if (prMode === 'auto' && dynPr > prCap()) dynPr = prCap();   // the window moved to a lower-density display
     // Low shades fewer scene pixels through the temporal upscaler, but keeps its output at the
-    // requested pixel ratio. Otherwise ?pr=1 still produced a 0.7x canvas and blurry signs.
+    // requested pixel ratio, so `?pr=1` is a 1x canvas rather than a smaller one the browser stretches.
     const scale = testMode || G.quality.name === 'low' ? 1 : G.quality.scale;
     G.render.resize(w, h, dynPr * scale);
   };

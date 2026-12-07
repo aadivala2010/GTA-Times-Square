@@ -98,3 +98,11 @@
 - Confirmed the gritty look is built into the material shader: close-range procedural speckle, scanned pavement color noise, dark stains and gum, plus a separate distance haze. Film grain is already off by default.
 - Reduced artificial close-range speckle on walls, reduced scan color contrast and fine AO shading on asphalt/sidewalks, and softened dry pavement stains while retaining road cracks, rain wetness and reflections. Reduced the default distance haze; `?haze=` still overrides it.
 - `pnpm build` and `git diff --check`: passed. Browser appearance and laptop FPS remain unverified because the user requested testing later.
+
+### V6 — 1x output for low quality (sharpness without a scene cost)
+
+- Cause of the blurry, grainy picture: gameplay defaulted to `pr=0.75` with `q=low`, so the scene was shaded at `0.75 × 0.7 = 0.525` of the window, rebuilt to a 0.75 canvas, and then stretched again by the browser to 1x (2.67x on a 2x display). That second resample added blur without adding a single shaded pixel, and the sharpen passes turned the undersampled detail into grain.
+- Gameplay now presents at 1x: the canvas matches the window, so the browser does not stretch it. The low tier shades the scene at 0.525 through the existing temporal upscaler (`TIERS.low.scale` 0.7 to 0.525), which keeps the expensive scene pass at the same cost as before; only the presentation passes (upscaler history, bloom, combine, final) run at the larger size. `?pr=` and `?upratio=` still override, and key P still cycles resolution.
+- Verified in headless Chrome (SwiftShader, 1280x720) at device pixel ratios 1 and 2. Canvas went from 960x540 to 1280x720; the shaded scene stayed at 671x377 to 672x378, so the scene cost is unchanged. Reported `gpuMs` moved 16.1 to 18.1 at ratio 2, which is the larger presentation chain. Screenshots at both ratios show sharper billboard lettering, road signs and window grids than the previous default.
+- `pnpm build`: passed.
+- Not measured: real-laptop frame rate. The headless renderer is software (SwiftShader) and does not represent a GPU. Confirm with the in-game frame rate counter; `?upratio=0.6` is the next step up in sharpness and `?pr=0.75` restores the previous presentation if it is too slow.

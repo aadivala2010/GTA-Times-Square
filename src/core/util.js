@@ -44,8 +44,12 @@ export function makeEvents() {
 }
 
 // Quality tiers. 'test' is what the screenshot harness uses: full quality, fixed resolution scale.
+// For 'low' the scale is the temporal upscaler's internal ratio, not the canvas size: main.js keeps that
+// tier's canvas at the full output pixel ratio, so 0.525 is what the scene is shaded at while the picture
+// is presented at 1x and never stretched by the browser. Lowering it here is the cheapest way to trade
+// sharpness for frame rate, and `?upratio=` overrides it for one run.
 const TIERS = {
-  low: { name: 'low', scale: 0.7, shadow: 2048, cascades: 2, ao: false, planar: 0.5, bloom: true, volumetric: false, msaa: 0 },
+  low: { name: 'low', scale: 0.525, shadow: 2048, cascades: 2, ao: false, planar: 0.5, bloom: true, volumetric: false, msaa: 0 },
   medium: { name: 'medium', scale: 0.85, shadow: 2048, cascades: 3, ao: true, planar: 0.5, bloom: true, volumetric: true, msaa: 2 },
   high: { name: 'high', scale: 1, shadow: 4096, cascades: 3, ao: true, planar: 0.75, bloom: true, volumetric: true, msaa: 4 },
   ultra: { name: 'ultra', scale: 1, shadow: 4096, cascades: 4, ao: true, planar: 1, bloom: true, volumetric: true, msaa: 4 },

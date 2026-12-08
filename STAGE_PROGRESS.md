@@ -171,7 +171,7 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 
 - Kept the existing high-detail model, textures, animations, and LODs. Kofi's skin now keeps more of its natural color under colored light, with a modest fill and specular lift; the shirt, denim, and shoes receive a modest ambient lift and clearer normal-map folds. The clothing texture maps are unchanged.
 - `pnpm build` and `git diff --check`: passed. Browser, visual, gameplay, and FPS tests were omitted at the user's explicit request; Kofi's night appearance and the 30 FPS target remain unverified.
-- Commit hash: to be recorded in the next progress update.
+- Commit: `7b1747a` (pushed to `main`).
 
 ### Remaining
 

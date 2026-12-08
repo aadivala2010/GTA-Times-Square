@@ -173,6 +173,14 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - `pnpm build` and `git diff --check`: passed. Browser, visual, gameplay, and FPS tests were omitted at the user's explicit request; Kofi's night appearance and the 30 FPS target remain unverified.
 - Commit: `7b1747a` (pushed to `main`).
 
+### G4 — Kofi asset detail and nearby facade depth
+
+- Added skinned seam and stitching geometry to Kofi's shirt, jeans, and shoe toe, plus shallow cloth folds, a fuller hair shell, and restrained cheek and nose relief. The original model, texture maps, skeleton, animation, and three LOD levels remain in use; added stitching is limited to the nearest LOD.
+- Added projecting and varied upper-floor sashes, occasional divided panes, deeper curtain-wall mullions and transoms, and more distinct office furnishings in the existing window-card shader. Nearby shopfronts now have deeper glazing reveals, display shelves, warm interior ceiling strips, and stronger recessed entrance details. These use the existing building batches and are limited to core near-detail buildings; distant LODs, billboard artwork, and street layout remain unchanged. No new shadow-casting lights or large textures were added.
+- The laptop measurements before the G1–G4 changes remain: clear 27–28 FPS (1% low 24), rain with normal mirror 21 FPS (1% low 19), mirror disabled 27 FPS, mirror resolution halved 22 FPS, at low quality, 1920×1080, W 42nd St at night. No post-change FPS measurement exists.
+- `pnpm build` and `git diff --check`: passed. Browser, visual gameplay, and FPS tests were omitted at the user's request. The Photo 2 appearance and approximately 30 FPS goal require user-run verification; neither is claimed as achieved.
+- Commit: to be recorded in the next progress update after pushing this checkpoint.
+
 ### Remaining
 
 - User-run visual and FPS validation at W 42nd St remains. The low-quality mirror intentionally omits nonluminous facades and car bodies, so broad reflected silhouettes present on medium and higher tiers will not appear on low.

@@ -52,11 +52,14 @@ export function makeCardMaterial(uniforms) {
             float picX = 0.7 + bh11(seed + 8.0) * (bmax.x - bmin.x - 1.4);
             a = mix(a, vec3(bh11(seed + 9.0), bh11(seed + 10.0), bh11(seed + 11.0)) * 0.6, step(abs(q.x - picX), 0.38) * step(abs(q.y - 1.65), 0.27));
             if (kind > 0.5 && kind < 1.5) {
-              // Office desks and a dark partition break up otherwise flat, evenly lit floors.
+              // Office partitions, desks and shelving vary by room behind the recessed glass.
               float partition = step(abs(q.x - (1.0 + bh11(seed + 23.0) * (bmax.x - bmin.x - 2.0))), 0.045);
               a *= (0.82 + 0.18 * step(0.12, fract(q.y * 2.4))) * (1.0 - 0.55 * partition);
               float desk = step(q.y, 0.72 + 0.15 * bh11(seed + 24.0)) * step(0.27, fract(q.x / 1.55));
               a *= 1.0 - 0.42 * desk;
+              float shelf = step(0.7, bh11(seed + 26.0)) * step(abs(q.x - bmax.x * 0.78), 0.32) * step(q.y, 1.65);
+              a *= 1.0 - shelf * (0.22 + 0.45 * step(0.17, fract(q.y * 2.2)));
+              tube += desk * step(0.55, bh11(seed + 27.0)) * 0.28;
             }
             // furniture against the back wall: dark blocks of different heights (sofa, shelves, wardrobe, desks)
             float fc = floor(q.x / 0.85); float fh = bh11(seed + fc * 7.13) * 2.1 * step(0.42, bh11(seed + fc * 3.31));
@@ -118,7 +121,7 @@ export function makeCardMaterial(uniforms) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += cardEm;`);
   };
-  m.customProgramCacheKey = () => 'bld_window_card_v7';
+  m.customProgramCacheKey = () => 'bld_window_card_v8';
   return m;
 }
 

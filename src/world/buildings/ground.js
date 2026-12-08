@@ -236,7 +236,7 @@ export function makeGround(ctx) {
     for (const [s0, s1] of segs) { const w = s1 - s0; if (w < 0.3) continue; const k = Math.max(1, Math.round(w / 2.8)); for (let i = 0; i < k; i++) panes.push([s0 + i * w / k, s0 + (i + 1) * w / k]); }
     const transom = o.transom ?? r.chance(0.45);
     const shCol = r.pick([[0.8, 0.8, 0.8], [0.45, 0.55, 0.5], [0.5, 0.55, 0.7], [0.75, 0.62, 0.5], [0.35, 0.36, 0.38]]);
-    for (const [p0, p1] of panes) {
+    for (const [paneIndex, [p0, p1]] of panes.entries()) {
       F.box(bulkKey, p0, p1, 0, gy + bh, -0.25, -0.08, 'klrb');
       if (!shutFull) F.faceD('glass_storefront', GD, p0, p1, gy + bh, top);
       if (!closed && lod === 0) F.faceD('@refl', GD + 0.008, p0 + 0.03, p1 - 0.03, gy + bh + 0.05, top - 0.06, 1, [p0 / 6.5 + a * 0.37, 0, p1 / 6.5 + a * 0.37, 1]);
@@ -245,6 +245,14 @@ export function makeGround(ctx) {
       F.box(frameKey, p0 - 0.03, p0 + 0.03, gy + bh, top, -0.21, -0.12, 'ktb');
       F.box(frameKey, p1 - 0.03, p1 + 0.03, gy + bh, top, -0.21, -0.12, 'ktb');
       if (transom) F.box(frameKey, p0, p1, top - 0.62, top - 0.57, -0.2, -0.13, 'klr');
+      if (lod === 0 && !closed) {
+        // The reveal and back-lit shelf sit behind the pane; the street still sees through the glass.
+        F.box(frameKey, p0 + 0.05, p1 - 0.05, gy + bh + 0.04, gy + bh + 0.09, -0.52, -0.17, 'k');
+        if (paneIndex % 2 === 0 && p1 - p0 > 1.1) {
+          F.box('wood_dark', p0 + 0.14, p1 - 0.14, gy + bh + 0.48, gy + bh + 0.53, -0.82, -0.38, 'k');
+          F.faceY('emissive_warm', top - 0.12, p0 + 0.18, p1 - 0.18, -0.72, -0.38, -1);
+        }
+      }
     }
     if (closed) {
       const y0 = half ? gy + r.range(1.3, 1.9) : gy + 0.02;
@@ -263,6 +271,11 @@ export function makeGround(ctx) {
       F.faceY(fasKey, top, p0, p1, dd, -0.25, -1);
       const leaf = o.doorW > 1.8 ? dw - 0.3 : 1.0, jw = (dw - leaf) / 2, l0 = p0 + jw, l1 = p1 - jw, dt = gy + 2.14;
       F.box(frameKey, p0, l0, gy, top, dd - 0.03, dd + 0.04, 'kb'); F.box(frameKey, l1, p1, gy, top, dd - 0.03, dd + 0.04, 'kb');
+      if (lod === 0) {
+        F.box(frameKey, p0, p0 + 0.055, gy, top, dd, 0.025, 'k');
+        F.box(frameKey, p1 - 0.055, p1, gy, top, dd, 0.025, 'k');
+        F.box('stone_granite', p0 + 0.05, p1 - 0.05, gy + 0.012, gy + 0.045, dd, 0.06, 'k');
+      }
       F.faceD('glass_storefront', dd, l0, l1, gy + 0.02, top);
       frameBars(F, frameKey, l0, l1, gy + 0.02, dt, dd, 0.08, 0.04);
       F.box(frameKey, l0, l1, gy + 0.02, gy + 0.3, dd, dd + 0.04, 'k');

@@ -10,6 +10,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { BONE_INDEX, REST } from './rig.js';
 import { fitLeadFingerBind } from './lead_finger_bind.js';
 import { heroMaterials, eyeMaterial } from './hero_mat.js';
+import { addKofiDetails } from './hero_detail.js';
 import { attachLeadSurface, finishLeadMaterials, fittedEyeMaterial } from './lead_surface.js';
 
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || '/';
@@ -47,6 +48,7 @@ export async function loadHeroes(keys = ['kofi'], opts = {}) {
         if (!geo.attributes.normal) geo.computeVertexNormals();
         lods[m[3] ? +m[3] : 0][m[2]] = geo;
       });
+      if (k === 'kofi') addKofiDetails(lods);
       const mats = heroMaterials(T, k, info);
       if (surface) {
         attachLeadSurface(surface, lods);
@@ -73,7 +75,7 @@ export function makeHero(H, c, mdlG, skeleton, IDENT) {
     for (const [part, geo] of Object.entries(parts)) {
       const mat = part === 'optics' ? optics : part === 'eyes' ? eyeMat : H.mats[part]; if (!mat) continue;
       const m = new THREE.SkinnedMesh(geo, mat); m.name = 'hero_' + part; m.bind(skeleton, IDENT);
-      m.castShadow = !['eyes','optics','lids','curls','brows','lashes','lens'].includes(part) && !(part === 'hair' && H.key === 'kofi'); m.receiveShadow = part !== 'lens';
+      m.castShadow = !['eyes','optics','lids','curls','brows','lashes','lens','detail'].includes(part) && !(part === 'hair' && H.key === 'kofi'); m.receiveShadow = part !== 'lens';
       if (part === 'lens') m.renderOrder = 3;
       if (part === 'jacket' && !H.info.always_jacket) m.visible = false;
       meshes[part] = m; g.add(m);
@@ -91,7 +93,7 @@ export function makeHero(H, c, mdlG, skeleton, IDENT) {
     tris: () => heroTris(H, st.lod, st.jacket),
     trisAt: (li, jk = st.jacket) => heroTris(H, li, jk),
     setJacket(on) { st.jacket = !!on || !!H.info.always_jacket; for (const L of levels) if (L.meshes.jacket) L.meshes.jacket.visible = st.jacket; },
-    setShadow(on) { for (const L of levels) for (const [k, m] of Object.entries(L.meshes)) m.castShadow = on && !['eyes','optics','lids','curls','brows','lashes','lens'].includes(k) && !(k === 'hair' && H.key === 'kofi'); },
+    setShadow(on) { for (const L of levels) for (const [k, m] of Object.entries(L.meshes)) m.castShadow = on && !['eyes','optics','lids','curls','brows','lashes','lens','detail'].includes(k) && !(k === 'hair' && H.key === 'kofi'); },
     get lod() { return st.lod; },
     update(dt, cam, dist) {
       st.t += dt;

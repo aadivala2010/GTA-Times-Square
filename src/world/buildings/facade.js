@@ -52,7 +52,18 @@ export function buildUpper(ctx, F, lot, S, P, opt = {}) {
       F.card(wu0, wu1, sy, hy, -rev, st.c1, [ww, winH, st.blind, st.seed], [S.divX, st.curtain, S.sill, S.rail]);
       if (S.sillProj > 0) F.box(P.trim, wu0 - 0.07, wu1 + 0.07, sy - 0.09, sy, -rev, S.sillProj - spRec, 'k');
       if (S.lintel > 0) F.box(opt.service ? 'concrete_dirty' : P.trim, wu0 - 0.12, wu1 + 0.12, hy, hy + S.lintel, -spRec, 0.035 - spRec, 'k');
-      if (lod === 0) frameBars(F, P.frame, wu0, wu1, sy, hy, -rev, 0.055, 0.05);
+      if (lod === 0) {
+        const sash = (b + f * 3) % 5 === 0 ? P.trim : P.frame;
+        frameBars(F, sash, wu0, wu1, sy, hy, -rev, 0.055, 0.075);
+        // Only some street-facing bays get a second, projecting sash and a divided pane.
+        if (!opt.service && (b + f) % 3 === 0) {
+          F.box(sash, wu0 + 0.035, wu1 - 0.035, sy + winH * 0.49, sy + winH * 0.49 + 0.038, -rev, -rev + 0.095, 'k');
+          if (ww > 1.55) {
+            const mid = (wu0 + wu1) / 2;
+            F.box(sash, mid - 0.022, mid + 0.022, sy, hy, -rev, -rev + 0.09, 'k');
+          }
+        }
+      }
       if (S.ac && lod === 0 && r.chance(S.ac)) ctx.ac.push({ F, u: (wu0 + wu1) / 2, y: sy + 0.21, d: -rev + 0.3, s: r() });
     }
     F.faceD(wall, -spRec, wu0, wu1, prev, yR);
@@ -81,10 +92,14 @@ function buildCurtain(ctx, F, lot, S, P, opt) {
       const st = pat[f][b], u0 = b * bw + 0.03, u1 = (b + 1) * bw - 0.03;
       F.card(u0, u1, fy + sp, fy + FLOOR_H, -0.04, st.c1, [u1 - u0, FLOOR_H - sp, st.blind * 0.6, st.seed], [S.divX, 0, sp, -1]);
     }
-    F.box(tk, 0, L, fy + sp - 0.03, fy + sp + 0.03, -0.04, 0.05, 'klr');
+    F.box(tk, 0, L, fy + sp - 0.03, fy + sp + 0.03, -0.04, opt.lod === 0 ? 0.13 : 0.05, 'klr');
     F.box(tk, 0, L, fy - 0.03, fy + 0.03, -0.04, 0.05, 'klr');
+    if (opt.lod === 0 && f % 3 === 1) {
+      // A recessed horizontal transom makes neighboring office floors read separately.
+      F.box(tk, 0, L, fy + sp + (FLOOR_H - sp) * 0.54, fy + sp + (FLOOR_H - sp) * 0.54 + 0.035, -0.04, 0.08, 'k');
+    }
   }
-  for (let b = 0; b <= n; b++) { const u = Math.min(L - 0.035, Math.max(0.035, b * bw)); F.box(tk, u - 0.035, u + 0.035, y0, yR, -0.04, fin, 'ktb'); bays.push({ u0: u, u1: u + bw, c: u + bw / 2 }); }
+  for (let b = 0; b <= n; b++) { const u = Math.min(L - 0.035, Math.max(0.035, b * bw)); F.box(tk, u - 0.035, u + 0.035, y0, yR, -0.04, opt.lod === 0 ? fin + 0.08 : fin, 'ktb'); bays.push({ u0: u, u1: u + bw, c: u + bw / 2 }); }
   // cap
   F.faceD(spKey, -0.03, 0, L, yR, lot.height);
   F.box(tk, 0, L, yR - 0.04, yR + 0.04, -0.04, 0.06, 'klr');

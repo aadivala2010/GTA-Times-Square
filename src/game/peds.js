@@ -307,7 +307,13 @@ export function makePeds(G, world) {
           const v = fast[i], ddx = pos.x - v.pos.x, ddz = pos.z - v.pos.z;
           if (ddx * ddx + ddz * ddz > 16) continue;
           const sh = Math.sin(v.heading), ch = Math.cos(v.heading), fwd = ddx * sh + ddz * ch, side = ddx * ch - ddz * sh;
-          if (Math.abs(fwd) < v.dims.length / 2 + 0.2 && Math.abs(side) < v.dims.width / 2 + 0.2) { ped.damage(100, v); G.audio?.play('crash_light', { pos }); break; }
+          if (Math.abs(fwd) < v.dims.length / 2 + 0.2 && Math.abs(side) < v.dims.width / 2 + 0.2) {
+            ped.damage(100, v);
+            G.fx?.bloodPuff({ x: pos.x, y: pos.y + 0.7, z: pos.z }, { x: sh, y: 0.3, z: ch });
+            G.audio?.play('impact_body', { pos, sample: 'body', gain: 0.9, rate: 0.85 });
+            G.audio?.play('crash_light', { pos });
+            break;
+          }
         }
       }
     },

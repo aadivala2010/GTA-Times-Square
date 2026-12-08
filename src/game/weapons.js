@@ -100,7 +100,7 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
 
   function damagePerson(target, amount, weapon) {
     const health = target.health;
-    target.damage(amount, p);
+    target.damage(amount, p, weapon);
     if (target.health < health) G.events.emit('weapon_hit_person', {target, weapon});
   }
 

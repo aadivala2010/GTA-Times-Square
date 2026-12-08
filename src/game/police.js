@@ -201,7 +201,7 @@ export function makePolice(G, world) {
       const dir = new THREE.Vector3().subVectors(tmp, m).normalize();
       c.play('shoot'); G.fx?.muzzleFlash(m, dir); G.fx?.tracer(m, tmp.clone());
       G.events.emit('shot', { pos: m, dir, by: 'cop' });
-      if (hit) pl.damage(14, o);
+      if (hit) pl.damage(50, o, 'pistol');
     }
     // Arrest: an officer right beside a player who is on foot and not fighting.
     if (pl.mode === 'foot' && !hostile && d < 2.3) { o.arrestT += dt; if (o.arrestT > 1.2) world.session.fail('arrested'); } else o.arrestT = Math.max(0, o.arrestT - dt);

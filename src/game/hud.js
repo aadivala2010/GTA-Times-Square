@@ -106,7 +106,7 @@ const CSS = `
 #h-banner .s { display: table; margin: 1.3em auto 0; font-size: 1.7em; letter-spacing: .2em; text-transform: uppercase; font-weight: 700; background: var(--plate); padding: .42em 1em .44em 1.2em; clip-path: polygon(0 0, calc(100% - .6em) 0, 100% .6em, 100% 100%, 0 100%); box-shadow: inset .18em 0 0 var(--amber); }
 #h-banner .s:empty { display: none; }
 
-#h-dmg { inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(160,10,0,.55) 100%); opacity: 0; }
+#h-dmg { inset: 0; background: #b81400; opacity: 0; will-change: opacity; }
 
 /* the DOWN and BOOKED screens: a dark band, one rule across the picture; DOWN drops from the rule, BOOKED is stamped on it.
    Three beats, each started from outside (game/downed.js keeps the clock): .on the band and the rule, .w the word, .m the small lines */
@@ -222,7 +222,7 @@ export function makeHud(G) {
     // vertical mode: the crosshair goes where the aim ray meets the picture (x, y as shares of the window); null puts it back
     crosshairAt(x, y) { if (x == null) { el.cross.style.left = el.cross.style.top = ''; return; } el.cross.style.left = (x * 100).toFixed(3) + '%'; el.cross.style.top = (y * 100).toFixed(3) + '%'; },
     hitMarker() { hitUntil = G.time.t + 0.15; },
-    damageFlash(intensity = 1) { dmg = intensity; },
+    damageFlash(intensity = 1) { dmg = intensity > 0 ? Math.max(dmg, Math.min(0.35, 0.35 * intensity)) : 0; },
     banner(title, sub, seconds = 4) { el.bT.textContent = title; el.bS.textContent = sub || ''; el.banner.classList.toggle('toast', !title); el.banner.style.opacity = 1; bannerUntil = seconds > 0 ? G.time.t + seconds : Infinity; },
     clearBanner() { el.banner.style.opacity = 0; bannerUntil = 0; },
     // a short one-line notice (the banner's small line only); never replaces a banner that is waiting for a key
@@ -307,7 +307,7 @@ export function makeHud(G) {
     update(dt) {
       if (bannerUntil && G.time.t > bannerUntil) api.clearBanner();
       el.cross.classList.toggle('hit', G.time.t < hitUntil);
-      dmg = Math.max(0, dmg - dt * 1.5); el.dmg.style.opacity = dmg;
+      dmg = Math.max(0, dmg - dt * 0.7); el.dmg.style.opacity = dmg;
       // quiet when there is nothing to say: empty hands on foot show nothing in the corner
       if (shown) el.statBox.style.opacity = armed || inCar ? 1 : 0;
     },

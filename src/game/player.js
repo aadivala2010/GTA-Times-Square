@@ -16,17 +16,23 @@ export const PACE = { walk: 1.5, jog: 3.4, sprint: 6.4, aim: 1.3 };
 export function makePlayer(G, world) {
   const sp = G.level.spawn.player;
   const char = G.characters.spawn('player', { x: sp.x, z: sp.z, heading: sp.heading });
+  // What a hit costs him: ten punches or six pistol rounds put him down (100 health). A gunshot is scaled to
+  // the pistol's 50, a blow to the fist's 20, so other weapons keep their proportions; blasts and crashes do not.
+  const MELEE = new Set(['fists', 'knife']), GUN = new Set(['pistol', 'shotgun', 'rifle', 'sniper']);
+  const takeScale = (weapon) => (MELEE.has(weapon) ? 0.5 : GUN.has(weapon) ? 1 / 3 : 1);
   const p = {
     kind: 'player', char, pos: char.pos, yaw: sp.heading, pitch: sp.pitch ?? -0.1, health: 100, alive: true,
     mode: 'foot', vehicle: null, aiming: false, lastShot: -9, shotsFired: 0, camSide: 0.55, camUp: 1.72,
     speed: 0, fp: G.params.fp === '1', camDist: 4, enabled: false, stepAcc: 0, orbit: 0, orbitIdle: 9, moveHeading: sp.heading,
-    damage(amount, from) {
-      if (!p.alive) return; p.health -= amount; world.hud.damageFlash(); G.audio?.play('impact_body', { pos: p.pos, gain: 0.5 });
+    damage(amount, from, weapon) {
+      if (!p.alive) return;
+      p.health -= Math.round(amount * takeScale(weapon) * 100) / 100;
+      world.hud.damageFlash(); G.audio?.play('impact_body', { pos: p.pos, gain: 0.5 });
       if (p.mode === 'foot') char.play('hit', from);
       if (p.health <= 0) { p.alive = false; p.health = 0; if (p.mode === 'foot') char.play('die'); G.events.emit('player_down', {}); }
     },
   };
-  const actor = { kind: 'player', char, ref: p, alive: true, damage: (a, from) => p.damage(a, from) };
+  const actor = { kind: 'player', char, ref: p, alive: true, damage: (a, from, weapon) => p.damage(a, from, weapon) };
   p.actor = actor;
   world.register(actor);
 

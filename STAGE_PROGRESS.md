@@ -24,6 +24,15 @@
 - `pnpm build`: passed.
 - Commit: pending at time of writing.
 
+### R2 — Hit feedback, durability and run-over feedback
+
+- Every hit now shows a full-screen red flash at 35% opacity that fades out over about half a second, so a hit is unmistakable; the flash is capped, so two hits close together do not stack darker.
+- Incoming damage is scaled for the player only: ten fists (10% each) or six pistol rounds (16.7% each) put him down at 100 health. Knife and other guns keep their proportions; grenade/rocket blasts and high-speed collisions are unscaled. Police sidearm hits now use the pistol's 50 damage so six of theirs also put him down. Damage is rounded to hundredths so the sixth round lands exactly.
+- Running somebody over now reports the hit: a blood puff at the body, a body-impact sound and the existing crash sound. The kill itself already registered (verified separately), but it was silent and the body fell under the car.
+- Verified in headless Chrome: pistol rounds 1-6 took health 100 → 83.33 → 66.66 → 49.99 → 33.32 → 16.65 → dead; fists went 90 → … → 0 dead on the 10th; the hit flash read 0.338 on the hit frame, 0.198 after 0.2 s and 0 after 1.4 s; a walking civilian under a 43 km/h car died on the next pedestrian step; the respawn reset still passed with 0 dead, 0 fleeing, traffic relaid, stars 0 and no errors.
+- `pnpm build`: passed.
+- Commit: pending at time of writing.
+
 ## Stage 1A
 
 ### A1 — Baseline

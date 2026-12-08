@@ -6,6 +6,7 @@
 //   granite benches of the plazas (level.life).
 // Static geometry is merged into one mesh per material; lit signs share one canvas atlas.
 import * as THREE from 'three';
+import { REFLECTION_SOURCE_LAYER } from '../../render/planar.js';
 import { addPortAuthority } from './port_authority.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { faceLine } from '../buildings/batch.js';
@@ -248,6 +249,7 @@ export async function createLandmarks(G) {
     const m = key[0] === '@' ? custom.get(key) : G.mats.get(key); if (!m) { console.warn('[landmarks] no material ' + key); continue; }
     const mesh = new THREE.Mesh(mergeGeometries(list.map((g) => (g.index ? g : g)), false), m);
     mesh.name = 'landmark:' + key; mesh.castShadow = !/^@|glass/.test(key); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; if (key.startsWith('glass')) mesh.renderOrder = 2;
+    if (key.startsWith('emissive_') || (key[0] === '@' && m.emissiveIntensity > 0)) mesh.layers.enable(REFLECTION_SOURCE_LAYER);
     group.add(mesh);
   }
   {
@@ -263,7 +265,7 @@ export async function createLandmarks(G) {
       if (!b.sIdx.length) continue;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.sPos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.sUv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.sCol, 3)); g.setIndex(b.sIdx); g.computeBoundingSphere();
-      const mesh = new THREE.Mesh(g, name === 'nv' ? nvm : sm); if (name === 'nv') mesh.onBeforeRender = nvMirror; mesh.name = name === 'main' ? 'landmark_signs' : 'landmark_signs_' + name; mesh.matrixAutoUpdate = false; group.add(mesh);
+      const mesh = new THREE.Mesh(g, name === 'nv' ? nvm : sm); if (name === 'nv') mesh.onBeforeRender = nvMirror; mesh.name = name === 'main' ? 'landmark_signs' : 'landmark_signs_' + name; mesh.matrixAutoUpdate = false; mesh.layers.enable(REFLECTION_SOURCE_LAYER); group.add(mesh);
       if (name === 'nv' && out.nvidia) out.nvidia.signs = mesh;
     }
   }

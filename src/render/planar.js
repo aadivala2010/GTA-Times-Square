@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 
 const CLIP_Y = 0.01;
+export const REFLECTION_SOURCE_LAYER = 7;
 
 export function createPlanar(G, renderer) {
   const rt = new THREE.WebGLRenderTarget(4, 4, {
@@ -23,6 +24,12 @@ export function createPlanar(G, renderer) {
   const uniforms = { tPlanar: { value: rt.texture }, uPlanarMatrix: { value: textureMatrix }, uPlanarOn: { value: 1 } };
   const vcam = new THREE.PerspectiveCamera();
   vcam.layers.set(0); vcam.layers.enable(6); vcam.matrixAutoUpdate = true;   // (6: the transient effects, index.js TRANSIENT_LAYER)
+  const sourcesOnly = G.quality.name === 'low';
+  const sourceMeshes = [], sourceCenter = new THREE.Vector3(), darkBackground = new THREE.Color(0x000000);
+  function collectSources(scene) {
+    sourceMeshes.length = 0;
+    scene.traverse((o) => { if ((o.isMesh || o.isSprite) && o.layers.isEnabled(REFLECTION_SOURCE_LAYER)) sourceMeshes.push(o); });
+  }
 
   const normal = new THREE.Vector3(0, 1, 0), camPos = new THREE.Vector3(), rot = new THREE.Matrix4();
   const look = new THREE.Vector3(), target = new THREE.Vector3(), view = new THREE.Vector3();
@@ -107,8 +114,27 @@ export function createPlanar(G, renderer) {
       // leave them out of this pass (anything emissive stays, whatever its size: lamps, signals and signs
       // are what the wet road reflects).
       const fr = G.time ? G.time.frame | 0 : 0;
-      if (fr < 4 || fr % 30 === 0 || !small.length) collectSmall(scene);
+      if (sourcesOnly) {
+        vcam.layers.set(REFLECTION_SOURCE_LAYER);
+        if (fr < 4 || fr % 30 === 0 || !sourceMeshes.length) collectSources(scene);
+      } else {
+        vcam.layers.set(0); vcam.layers.enable(6);
+        if (fr < 4 || fr % 30 === 0 || !small.length) collectSmall(scene);
+      }
       hidden.length = 0;
+      if (sourcesOnly) {
+        for (const o of sourceMeshes) {
+          if (!o.visible || masked.has(o)) continue;
+          if (o.isSprite) sourceCenter.setFromMatrixPosition(o.matrixWorld);
+          else {
+            if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+            sourceCenter.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);
+          }
+          const radius = o.isSprite ? 0 : o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis();
+          const dx = sourceCenter.x - camPos.x, dz = sourceCenter.z - camPos.z;
+          if (dx * dx + dz * dz > (180 + radius) ** 2) hide(o);
+        }
+      } else {
       for (let i = 0; i < small.length; i++) {
         const o = small[i]; if (!o.visible) continue;
         const e = o.matrixWorld.elements, dx = e[12] - camPos.x, dz = e[14] - camPos.z;
@@ -123,17 +149,23 @@ export function createPlanar(G, renderer) {
         if (cl) for (let i = 0; i < cl.length; i++) { const g = cl[i].group, dx = g.position.x - camPos.x, dz = g.position.z - camPos.z; if (dx * dx + dz * dz > 1600) hide(g); }
         if (vl) for (let i = 0; i < vl.length; i++) { const v = vl[i]; if (v.parked || !v.group) continue; const dx = v.group.position.x - camPos.x, dz = v.group.position.z - camPos.z; if (dx * dx + dz * dz > 25600) hide(v.group); }
       }
+      }
       // Pool lights in the mirror: only the nearest few (see lights.js mirrorMode). A lamp-lit wall 80 m
       // off is not what the road reflects; the lamp, the sign and the screen are, and those are emissive.
       if (api.lightMode) api.lightMode(true);
 
       const prevTarget = renderer.getRenderTarget();
+      const previousBackground = scene.background;
+      const previousFog = scene.fog;
       api.rendering = true;
       uniforms.tPlanar.value = black; uniforms.uPlanarOn.value = 0;
+      if (sourcesOnly) { scene.background = darkBackground; scene.fog = null; }
       renderer.setRenderTarget(rt);
       renderer.clear();
       renderer.render(scene, vcam);
       renderer.setRenderTarget(prevTarget);
+      scene.background = previousBackground;
+      scene.fog = previousFog;
       for (let i = 0; i < hidden.length; i++) hidden[i].visible = true;
       if (api.lightMode) api.lightMode(false);
       uniforms.tPlanar.value = rt.texture; uniforms.uPlanarOn.value = 1;

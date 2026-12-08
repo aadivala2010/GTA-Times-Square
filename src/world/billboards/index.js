@@ -15,6 +15,7 @@
 //   setFeature(fn)   fn(ctx, width, height, time) is called about 12 times a second to draw the
 //                    feature screen (a 2D canvas context); setFeature(null) puts the generated ad back
 import * as THREE from 'three';
+import { REFLECTION_SOURCE_LAYER } from '../../render/planar.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { faceLine } from '../buildings/batch.js';
 import { LED, shadeAd, LED_VERT_PARS, LED_VERT, LED_FRAG_PARS, LED_FRAG, screenLevel } from './led.js';
@@ -317,7 +318,7 @@ export async function createBillboards(G) {
     geo.setAttribute('aCell', new THREE.Float32BufferAttribute(b.cell, 4)); geo.setAttribute('aAnim', new THREE.Float32BufferAttribute(b.anim, 4)); geo.setAttribute('aFx', new THREE.Float32BufferAttribute(b.fx, 4)); geo.setAttribute('aLed', new THREE.Float32BufferAttribute(b.led, 4));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3)); geo.setIndex(b.idx); geo.computeBoundingSphere(); geo.computeBoundingBox();
     const m = new THREE.Mesh(geo, mat); m.name = name === 'main' ? 'billboard_screens' : 'billboard_screens_' + name; m.castShadow = false; m.receiveShadow = false; m.matrixAutoUpdate = false;
-    group.add(m); meshes[name] = m; m.onBeforeRender = inMirror;
+    m.layers.enable(REFLECTION_SOURCE_LAYER); group.add(m); meshes[name] = m; m.onBeforeRender = inMirror;
   }
   const mesh = meshes.main;
 
@@ -343,7 +344,7 @@ export async function createBillboards(G) {
     const P = [[feature.u0, feature.y0], [feature.u1, feature.y0], [feature.u1, feature.y1], [feature.u0, feature.y1]].map(([u, y]) => point(feature.L, u, y, feature.d));
     const fg = new THREE.BufferGeometry();
     fg.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); fg.setAttribute('aLed', new THREE.Float32BufferAttribute([0, 1, 2, 3].flatMap(() => [fw, fh, feature.L.nx, feature.L.nz]), 4)); fg.setIndex([0, 1, 2, 0, 2, 3]); fg.computeBoundingSphere();
-    F.mesh = new THREE.Mesh(fg, featMat); F.mesh.onBeforeRender = inMirror; F.mesh.name = 'billboard_feature'; F.mesh.matrixAutoUpdate = false; group.add(F.mesh);
+    F.mesh = new THREE.Mesh(fg, featMat); F.mesh.onBeforeRender = inMirror; F.mesh.name = 'billboard_feature'; F.mesh.matrixAutoUpdate = false; F.mesh.layers.enable(REFLECTION_SOURCE_LAYER); group.add(F.mesh);
     cabinet(feature.L, feature.u0, feature.u1, feature.y0, feature.y1, feature.d);
     F.center = point(feature.L, (feature.u0 + feature.u1) / 2, (feature.y0 + feature.y1) / 2, feature.d); F.normal = [feature.L.nx, 0, feature.L.nz];
     F.tex = ftex;

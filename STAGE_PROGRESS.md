@@ -146,4 +146,19 @@
 - After reviewing an actual 1920×1080 low-quality gameplay screenshot, increased the default low-tier internal render ratio from 0.525 to 0.6 and reduced the temporal output sharpen from 1.0 to 0.6. URL overrides remain available.
 - `pnpm build` and `git diff --check`: passed. Headless Chrome captured the player scene without console errors at 1280×720: the scene buffer grew from 672×378 to 768×432. Visual inspection showed less gritty road and sign edges, with a modest clarity gain. A 0.62 trial added more cost for little extra visible improvement and was not chosen.
 - SwiftShader reported GPU time of 35.88 ms before and 47.2 ms after. It is software rendering, so these numbers do not predict laptop FPS. The user's current 32 FPS reading may decrease; real-device FPS remains unverified.
+- Commit: `a7de99d` (pushed to `main`).
+
+## Reference-view graphics (after V8)
+
+Measured before these changes on the user's laptop, low quality at 1920×1080, standing at W 42nd St at night: clear 27–28 FPS (1% low 24); rain with the normal planar mirror 21 FPS (1% low 19); mirror disabled 27 FPS with a flat-looking wet road; mirror resolution halved 22 FPS. These are pre-change measurements, not results of these checkpoints. The target is at least 30 FPS with clearer buildings, player, lighting, and wet reflections; it has not been measured after these changes.
+
+### G1 — Low-quality light-source reflections
+
+- Low quality now renders tagged lit window and storefront surfaces, signs, billboards, street and traffic lamps, and vehicle lamps into the existing planar target. Source meshes beyond 180 m plus their bounds are culled. Building structure, road meshes, pedestrians, and vehicle bodies remain out of this pass. Medium and higher retain the full-scene pass; `?planar=0` remains available.
+- Kept the mirror camera, projection, wetness breakup, ripple response, and road sampling. Low quality uses a black reflection background, a narrower wet-light streak, and a lower highlight ceiling so asphalt remains dark and billboard colors do not spread as broadly.
+- `pnpm build` and `git diff --check`: passed. Browser, visual, gameplay, and FPS tests were omitted at the user's explicit request; reflection appearance and the 30 FPS target are unverified.
 - Commit hash: to be recorded in the next progress update.
+
+### Remaining
+
+- G2 nearby facade and storefront appearance; G3 Kofi's night materials; user-run visual and FPS validation.

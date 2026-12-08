@@ -570,7 +570,11 @@ vec3 rfPlanarRadiance(vec3 envRad) {
   float a = rfRoughM * rfRoughM;
   // A damp road smears each light into a long streak up and down the screen (toward the camera on the
   // ground) and hardly at all sideways. Half-length of the streak in mirror UV:
+  #ifdef RF_SOURCE_ONLY
+  float sv = clamp(a * 1.8, 0.0, 0.15);
+  #else
   float sv = clamp(a * 2.4, 0.0, 0.2);
+  #endif
   float sh = a * 0.9 * sinE * ts.x;
   // Each tap is an anisotropic footprint: as long as the gap to the next tap, a quarter of that across.
   // The streak then stays narrow sideways (a lamp's reflection is a line, not a smear) at the same tap count.

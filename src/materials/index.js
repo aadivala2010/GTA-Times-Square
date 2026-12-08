@@ -35,7 +35,7 @@ export async function create(G) {
   const shared = { tRfNoise: { value: makeNoiseTexture() }, tRfFeat: { value: makeFeatureTexture() }, uWetness: uniforms.uWetness, uTime: uniforms.uTime, uRfLow: { value: 0 }, uRfMip: (G.render && G.render.mipScale) || { value: 1 }, uRfCeil: { value: 1.3 } };
   // The wet ground's soft ceiling on mirrored light (shader.js rfPlanarRadiance) sits about at paper white for the
   // hour: low at night, where a screen is the brightest thing in the street, high by day, where the sky is.
-  G.tod?.on?.((p) => { shared.uRfCeil.value = 1.2 + 6.0 * (p.sky?.gain ?? 0.3); }, 'mirror ceiling');
+  G.tod?.on?.((p) => { shared.uRfCeil.value = (G.quality.name === 'low' ? 0.85 : 1.2) + (G.quality.name === 'low' ? 3.5 : 6.0) * (p.sky?.gain ?? 0.3); }, 'mirror ceiling');
   const planarApi = G.render && G.render.planar ? G.render.planar : null;
   // Flag the mirror pass, so walls seen only as a blurred reflection skip their normal / roughness maps.
   const markPass = planarApi ? () => { shared.uRfLow.value = planarApi.rendering ? 1 : 0; } : null;
@@ -89,7 +89,7 @@ export async function create(G) {
       defines.RF_TERMINAL_X = terminal.x.toFixed(1);
       defines.RF_TERMINAL_Z = terminal.z.toFixed(1);
     }
-    if (planar && (GROUND_KINDS.has(kind) || kind === 3)) { defines.RF_PLANAR = ''; if (G.params.mirrorjit === '1') defines.RF_MIRROR_JITTER = ''; }
+    if (planar && (GROUND_KINDS.has(kind) || kind === 3)) { defines.RF_PLANAR = ''; if (G.quality.name === 'low') defines.RF_SOURCE_ONLY = ''; if (G.params.mirrorjit === '1') defines.RF_MIRROR_JITTER = ''; }
     // specular anti-aliasing on the ground (shader.js); ?specaa=0 switches it off, ?specaa=<floor>,<water floor>,<near m>,<far m> tunes it
     if (GROUND_KINDS.has(kind) && specAA) { defines.RF_SPECAA = specAA[0].toFixed(3); defines.RF_SPECAA_WATER = specAA[1].toFixed(3); defines.RF_SPECAA_NEAR = specAA[2].toFixed(4); defines.RF_SPECAA_FAR = specAA[3].toFixed(4); }
     if (opts && opts.object) defines.RF_OBJECT = '';

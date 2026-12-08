@@ -1,6 +1,7 @@
 // Street module: the ground and street infrastructure of the whole level, built from G.level.
 // Returns { group, lamps, signals, treePits, update(dt) }. See docs/CONTRACT.md section 5.
 import * as THREE from 'three';
+import { REFLECTION_SOURCE_LAYER } from '../../render/planar.js';
 import { Bufs } from './geom.js';
 import { buildLayout } from './layout.js';
 import { buildGround } from './ground.js';
@@ -79,6 +80,7 @@ export async function create(G) {
     if (!m) { console.warn('[street] no material for ' + name); continue; }
     const mesh = new THREE.Mesh(buf.build(), m);
     mesh.name = 'street:' + name;
+    if (name === '@signal_lights' || name === '@lamp_lens' || name === '@lamp_globe' || name.startsWith('emissive_')) mesh.layers.enable(REFLECTION_SOURCE_LAYER);
     mesh.receiveShadow = !m.userData.noShadow;
     mesh.castShadow = !(NO_CAST.has(name) || name[0] === '@' && m.userData.noCast);
     if (m.userData.renderOrder) mesh.renderOrder = m.userData.renderOrder;

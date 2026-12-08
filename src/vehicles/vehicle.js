@@ -2,6 +2,7 @@
 // demand (parked cars normally live in the instanced batches and have no meshes of their own),
 // animates wheels and body, and runs its lamps and light handles.
 import * as THREE from 'three';
+import { REFLECTION_SOURCE_LAYER } from '../render/planar.js';
 import { SPECS } from './specs.js';
 import { initPhysics } from './physics.js';
 import { buildMeshy, meshyLod, meshyLamps } from './meshy.js';
@@ -79,7 +80,7 @@ export class Vehicle {
     const glare = (color) => new THREE.SpriteMaterial({ map: getGlareTex(), color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false });
     const A = mdl.anchors;
     this.glare = { head: glare(0xfff2e0), tail: glare(0xff2a12), red: glare(0xff1818), blue: glare(0x2040ff) };
-    const addSprite = (mat, p, size) => { const sp = new THREE.Sprite(mat); sp.position.set(p[0], p[1], p[2]); sp.scale.setScalar(size); sp.visible = false; sp.userData.size = size; this.chassis.add(sp); return sp; };
+    const addSprite = (mat, p, size) => { const sp = new THREE.Sprite(mat); sp.position.set(p[0], p[1], p[2]); sp.scale.setScalar(size); sp.visible = false; sp.userData.size = size; sp.layers.enable(REFLECTION_SOURCE_LAYER); this.chassis.add(sp); return sp; };
     this.sprites = { head: A.head.map((p) => addSprite(this.glare.head, p, 1.5)), tail: A.tail.map((p) => addSprite(this.glare.tail, p, 0.9)), bar: [] };
     if (A.bar) this.sprites.bar = [addSprite(this.glare.red, [A.bar[0], A.bar[1], A.bar[2]], 2.2), addSprite(this.glare.blue, [-A.bar[0], A.bar[1], A.bar[2]], 2.2)];
     this.handles = null;
@@ -95,6 +96,7 @@ export class Vehicle {
       let geom = mdl.hiParts[name];
       if (name === 'plate' || name === 'plate_r') geom = sys.plateGeometry(geom, this.plateIndex);
       const mesh = new THREE.Mesh(geom, name === 'glass' ? (s.style === 'supercar' ? M.glassDeep : M.glassHi) : matOf(name)); mesh.name = name;
+      if (name.startsWith('lamp_') || name === 'taxi_sign' || name.startsWith('lb_')) mesh.layers.enable(REFLECTION_SOURCE_LAYER);
       mesh.castShadow = !noShadow[name] && !name.startsWith('lamp'); mesh.receiveShadow = name !== 'glow';
       if (name === 'glass') mesh.renderOrder = 2; if (name === 'clear') mesh.renderOrder = 3; if (name === 'decal' || name === 'badge') mesh.renderOrder = 1;
       this.hi.add(mesh);

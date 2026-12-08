@@ -12,6 +12,7 @@ import { makeAtlases } from './signs.js';
 import { createBillboards } from '../billboards/index.js';
 import { createLandmarks } from '../landmarks/index.js';
 import { followSun } from '../sunshadow.js';
+import { REFLECTION_SOURCE_LAYER } from '../../render/planar.js';
 
 const FACES = ['S', 'E', 'N', 'W'];
 
@@ -126,7 +127,10 @@ export async function create(G) {
     const noCast = /^(glass|emissive|chrome|tile_|plastic_|aluminium|wood_painted|wood_dark|alley_)/.test(name);
     return { material: m, cast: !noCast, order: name.startsWith('glass') ? 2 : 0 };
   }
-  buildMeshes(bCore, resolve, group, 'all');
+  for (const mesh of buildMeshes(bCore, resolve, group, 'all')) {
+    const key = mesh.name.slice('bld_all_'.length);
+    if (key === '@card' || key === '@int' || key === '@sign' || key === '@neon' || key.startsWith('@em:') || key.startsWith('emissive_')) mesh.layers.enable(REFLECTION_SOURCE_LAYER);
+  }
   // a city cut into cells (src/world/lod.js): the modelled buildings of a far cell give way to the backdrop's boxes
   G.lod?.splitGroup(group, () => 'detail');
   const meshes = group.children.filter((o) => o.isMesh && !o.isInstancedMesh);

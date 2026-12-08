@@ -193,10 +193,10 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 
 - After user feedback that Kofi looked worse, restored `hero.js` and `hero_mat.js` exactly to the pre-G4 G3 state and removed G4's added `hero_detail.js`. G4's building work remains. No other character, gameplay, or animation code changed.
 - Reduced the Times Square night sky gain and distance haze so the clear-weather skyline is darker blue and less veiled. Increased existing procedural and distant city window illumination without adding lights or changing render resolution, sharpening, grain, upscaling, or frame pacing.
-- Added a sparse set of visibly occupied rooms with projecting metal sashes to the first office stories of the existing landmark facade batch, and increased those landmarks' night window emissive level. No street layout, billboard artwork, or wet-weather rendering code changed.
+- Added a sparse set of visibly occupied rooms with projecting metal sashes to the first office stories of the existing landmark facade batch, and increased those landmarks' night window emissive level. No street layout, billboard artwork, or wet-weather rendering code changed. The shared night sky and fog settings also affect rainy nights.
 - The user's reported G5 result was still too similar to the reference baseline; this G6 result has not been visually or FPS tested. The original 1920×1080 low-quality W 42nd St measurements remain pre-change data, not a G6 result.
 - `pnpm build` and `git diff --check`: passed. Browser, visual gameplay, and FPS tests remain omitted at the user's request.
-- Commit: to be recorded after pushing this checkpoint.
+- Commit: `8c8fcf3` (pushed to `main`).
 
 ### Remaining
 

@@ -22,7 +22,7 @@
 - Added `world.peds.reset()`, `world.traffic.reset()`, `world.player.weapons.clearChaos()` and `G.fx.clearEffects()`; `downed.js` calls them from `respawn()`.
 - Verified in headless Chrome (SwiftShader) on the city level with `?peds=90`: after firing into the crowd and killing 5 civilians and damaging a traffic car, forcing a death and advancing 11 s, all 90 civilians were alive, 0 were dead or fleeing, traffic was back to its opening count, stars were 0, no police units, no projectiles, and `window.__errors` was empty.
 - `pnpm build`: passed.
-- Commit: pending at time of writing.
+- Commit: `43b6a40` (pushed to `main`).
 
 ### R2 — Hit feedback, durability and run-over feedback
 
@@ -31,7 +31,7 @@
 - Running somebody over now reports the hit: a blood puff at the body, a body-impact sound and the existing crash sound. The kill itself already registered (verified separately), but it was silent and the body fell under the car.
 - Verified in headless Chrome: pistol rounds 1-6 took health 100 → 83.33 → 66.66 → 49.99 → 33.32 → 16.65 → dead; fists went 90 → … → 0 dead on the 10th; the hit flash read 0.338 on the hit frame, 0.198 after 0.2 s and 0 after 1.4 s; a walking civilian under a 43 km/h car died on the next pedestrian step; the respawn reset still passed with 0 dead, 0 fleeing, traffic relaid, stars 0 and no errors.
 - `pnpm build`: passed.
-- Commit: pending at time of writing.
+- Commit: `11490fc` (pushed to `main`).
 
 ## Stage 1A
 

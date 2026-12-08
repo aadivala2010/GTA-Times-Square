@@ -64,6 +64,16 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
       G.audio?.play('pistol_dry', { pos: p.pos, sample:'reload', sampleGain:.6, gain: 0.5, rate: G.audio?.privateSamples ? .9 : .7 }); if (!G.audio?.privateSamples) G.audio?.play('pistol_dry', { pos: p.pos, gain: 0.6, rate: 0.9, delay: d.reload * 0.7 });
       return true;
     },
+    // A death clears the last firefight out of the air: thrown grenades and rockets in flight go, a reload or a
+    // swing that was waiting is dropped, and the view settles (downed.js calls this while the screen is black).
+    clearChaos() {
+      for (const g of grenades) G.scene.remove(g.mesh); grenades.length = 0;
+      for (const r of flight.active) r.mesh.removeFromParent(); flight.active.length = 0;
+      pending.length = 0; knocks.length = 0;
+      W.reloading = null; W.reloadUntil = 0; W.lastAttack = -9; W.drawUntil = 0; W.scoped = false; W.kick = 0; W.shake = 0;
+      if (W.cur.id === 'grenade' && inv.grenade.mag <= 0) { inv.grenade.mag = 1; char.heldShown = true; getRig()?.setHeldShown?.(true); }
+      if (W.cur.id === 'launcher') setLauncherLoaded(inv.launcher.mag > 0);
+    },
   };
 
   // ---- crimes: what using a weapon in public does to the wanted level -----------------------------

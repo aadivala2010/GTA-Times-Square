@@ -682,6 +682,8 @@ export async function create(G, opts = {}) {
     addDrip: (pos, o) => { if (rd(pos, _p)) A.drip(_p.x, _p.y, _p.z, o || {}); },
     addDrizzle: (pos, o) => { if (rd(pos, _p)) A.drizzle(_p.x, _p.y, _p.z, o || {}); },
     setGround: (fn) => { if (typeof fn === 'function') ground = fn; },
+    // A death wipes the air clean: smoke, embers, blood and the marks the firefight left on the road.
+    clearEffects: () => { P.clear(); D.clear(); },
     stats: () => ({ particles: P.count, capacity: P.capacity, ambient: A.count, drawCalls: 3 }),
   };
 }

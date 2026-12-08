@@ -130,6 +130,15 @@ export function makePeds(G, world) {
   walker(LN, f - 70, 1); walker(LS, f - 75, -1); walker(LS, f + 66, 1); walker(LN, f + 75, -1); walker(LN, f - 84, -1); walker(LS, f + 84, 1);
   }
 
+  // ---- back to how the crowd was laid out ---------------------------------------------------------
+  // Where each of them started: a death puts everybody back there, alive, walking or standing as before.
+  function remember(ped) {
+    const c = ped.char;
+    ped.home = { x: c.pos.x, y: c.pos.y, z: c.pos.z, heading: c.heading, state: ped.state, line: ped.line, off: ped.off,
+      dir: ped.dir, speed: ped.speed, walk: ped.walk, lead: ped.lead, lag: ped.lag, pose: c.pose || null, seatH: c.seatH };
+  }
+  for (const ped of peds) remember(ped);
+
   // ---- running away -------------------------------------------------------------------------------
   function flee(ped, fromX, fromZ, seconds) {
     const c = ped.char;
@@ -205,8 +214,24 @@ export function makePeds(G, world) {
     // The driver of a car the player has just taken: put out beside it, screams, and runs for it along the nearest sidewalk.
     driverOut(x, z, heading, fromX, fromZ) {
       const ped = spawn(x, z, heading, { force: true, state: 'stand', driver: true }); if (!ped) return null;
+      remember(ped);
       G.audio?.play('scream', { pos: ped.char.pos, gain: 0.5 }); flee(ped, fromX, fromZ, 16);
       return ped;
+    },
+    // The player is back on his feet: the dead get up where they were, the rest stop running and go back to
+    // their place in the layout, and nobody remembers the gunfire (downed.js calls this while the screen is black).
+    reset() {
+      for (const ped of peds) {
+        const h = ped.home; if (!h) continue;
+        const c = ped.char;
+        if (!ped.alive) { ped.alive = true; ped.health = 60; c.setState('normal'); c.play('idle'); }
+        c.pose = h.pose; c.seatH = h.seatH;
+        ped.state = h.state; ped.line = h.line; ped.off = h.off; ped.dir = h.dir;
+        ped.speed = h.speed; ped.walk = h.walk; ped.lead = h.lead; ped.lag = h.lag;
+        ped.fleeUntil = 0; ped.blocked = 0; ped.ghost = 0; ped.atDoor = false; ped.shopUntil = 0;
+        c.pos.set(h.x, h.y, h.z); c.heading = h.heading; c.group.rotation.y = h.heading; c.group.visible = true;
+        c.setMotion({ speed: h.state === 'stand' ? 0 : h.speed, strafe: 0, aiming: false, pitch: 0 });
+      }
     },
     update(dt) {
       frame++;

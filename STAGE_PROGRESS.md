@@ -14,6 +14,16 @@
 - W/S and arrow steering work independently, including W + Left and S + Right. Binding combinations checked with Node; `pnpm build` and `git diff --check` passed.
 - Browser gameplay was not run; the user previously asked to defer browser testing.
 
+## Free-roam fixes
+
+### R1 — The city resets when the player goes down
+
+- On respawn (DOWN or BOOKED, while the screen is black) the world is put back as it was: every pedestrian is revived and returned to their starting place on their line, the crowd stops fleeing, traffic is removed and the opening scene is laid again, stolen or wrecked traffic cars are swept away, police units are cleared, thrown grenades and rockets in flight are removed, and smoke, blood and road marks are cleared. Health, wanted level and carried weapons are unchanged by the reset itself.
+- Added `world.peds.reset()`, `world.traffic.reset()`, `world.player.weapons.clearChaos()` and `G.fx.clearEffects()`; `downed.js` calls them from `respawn()`.
+- Verified in headless Chrome (SwiftShader) on the city level with `?peds=90`: after firing into the crowd and killing 5 civilians and damaging a traffic car, forcing a death and advancing 11 s, all 90 civilians were alive, 0 were dead or fleeing, traffic was back to its opening count, stars were 0, no police units, no projectiles, and `window.__errors` was empty.
+- `pnpm build`: passed.
+- Commit: pending at time of writing.
+
 ## Stage 1A
 
 ### A1 — Baseline

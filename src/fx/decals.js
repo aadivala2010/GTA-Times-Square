@@ -208,5 +208,5 @@ export function makeDecals(G, shared, capacity = 192) {
     lastEnd = Math.max(lastEnd, G.time.t + life);
   }
   function update() { if (mesh.visible && G.time.t > lastEnd) { mesh.visible = false; live = 0; } }
-  return { mesh, add, update };
+  return { mesh, add, update, clear() { mesh.visible = false; live = 0; lastEnd = 0; } };
 }

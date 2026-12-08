@@ -77,6 +77,7 @@ export function makeTraffic(G, world) {
     v.parked = true;                                              // on rails: solid, but not simulated
     v.group?.traverse((o) => { if (o.isMesh && o.castShadow) { o.castShadow = false; o.userData.trafficCast = true; } });   // the dark patch under the car stays; the sun is behind the buildings
     v.isTraffic = true;
+    v.trafficBorn = true;   // (so a death can sweep away every car this file ever made, including stolen ones)
     const t = { v, id: serial, lane: ln, k: nextIndex(ln, s), plan: null, turn: null, u: 0, pull: 0, yieldT: 0, wait: 0, block: 0, ghost: 0, lost: 0, seenT: 0, exitSeen: false,
       vf: 0.86 + 0.22 * rng(), straight, L2: (v.dims?.length || 4.8) / 2, speed: speed || 0, h: ln.heading, brake: !(speed > 0), brakeT: 0, steer: 0, reach: v.handles?.spots?.[0]?.distance || 60, wb: v.dims?.wheelbase || 2.8, wr: v.spec?.wr || 0.34 };
     cars.push(v); recs.push(t); serial++;
@@ -121,14 +122,17 @@ export function makeTraffic(G, world) {
     ['alder', 1.75, -40, 9, 0], ['cask', 1.75, -50, 9, 0],
   ];
   const fixedCam = level.shots?.[G.params.shot]?.cam;
-  for (const [id, off, s, speed, straight, vehicleType] of OPENING) {
-    if (recs.length >= want) break;
-    const ln = laneOf(id, off); if (!ln) continue;
-    const x = ln.ax === 'x' ? s : ln.lat, z = ln.ax === 'x' ? ln.lat : s;
-    if (chase && id === 'meridian' && ((off < 0 && s > -45 && s < 85) || (off > 0 && s > -45 && s < 60))) continue;   // the lanes the pursuit uses
-    if (fixedCam && fixedCam[1] < 2.6 && Math.abs(x - fixedCam[0]) < (ln.ax === 'x' ? 10 : 1.7) && Math.abs(z - fixedCam[2]) < (ln.ax === 'x' ? 1.7 : 10)) continue; // not on top of a fixed camera
-    try { add(ln, s, speed, straight || 0, vehicleType); } catch (e) { console.warn('[traffic] spawn failed: ' + (e && e.message || e)); break; }
+  function placeOpening() {
+    for (const [id, off, s, speed, straight, vehicleType] of OPENING) {
+      if (recs.length >= want) break;
+      const ln = laneOf(id, off); if (!ln) continue;
+      const x = ln.ax === 'x' ? s : ln.lat, z = ln.ax === 'x' ? ln.lat : s;
+      if (chase && id === 'meridian' && ((off < 0 && s > -45 && s < 85) || (off > 0 && s > -45 && s < 60))) continue;   // the lanes the pursuit uses
+      if (fixedCam && fixedCam[1] < 2.6 && Math.abs(x - fixedCam[0]) < (ln.ax === 'x' ? 10 : 1.7) && Math.abs(z - fixedCam[2]) < (ln.ax === 'x' ? 1.7 : 10)) continue; // not on top of a fixed camera
+      try { add(ln, s, speed, straight || 0, vehicleType); } catch (e) { console.warn('[traffic] spawn failed: ' + (e && e.message || e)); break; }
+    }
   }
+  placeOpening();
 
   // ---- intersections ---------------------------------------------------------------------------
   function choose(t, it) {
@@ -386,6 +390,18 @@ export function makeTraffic(G, world) {
 
   return {
     cars,
+    // A death puts the roads back the way they started: every car this file made (on rails, wrecked or driven
+    // off) is taken away and the opening scene is laid again, so no burnt-out wrecks or holes in the traffic stay.
+    reset() {
+      const mine = world.player.vehicle;
+      for (const t of recs) G.vehicles.remove(t.v);
+      recs.length = 0; cars.length = 0;
+      for (const w of wrecks) G.vehicles.remove(w.v);
+      wrecks.length = 0;
+      for (const v of [...G.vehicles.list]) if (v.trafficBorn && v !== mine) G.vehicles.remove(v);
+      serial = 0; spawnT = 1.5;
+      placeOpening();
+    },
     update(dt) {
       if (!(dt > 0)) return;
       movers.length = 0; sirens.length = 0; people.length = 0;

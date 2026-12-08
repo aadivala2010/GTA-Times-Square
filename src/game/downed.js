@@ -6,7 +6,8 @@
 //   free roam   after four seconds the picture goes to black and he is back on his feet at a kerbside release point
 //               (the level has no clinic or precinct building, so: the nearest of four defined points that is not
 //               right where it happened for DOWN, the farthest for BOOKED), full health, nobody looking for him,
-//               everything he carried still on him
+//               everything he carried still on him. The city is put back as it was: the dead get up, the crowd
+//               stops running, the traffic is laid out afresh and the police, wrecks, rockets and blood are gone.
 // All of it runs on real time (G.time.realDt): it is the simulation that is slowed, not the screen.
 // Run 2 retime. One sequence, in real seconds from the moment it happens:
 //   0.00  the hit. The world drops to 0.6 of its speed at once (the fall still plays out), the HUD goes, and the
@@ -61,6 +62,11 @@ export function makeDowned(G, world) {
     pl.doors?.cancel();
     if (pl.mode === 'car') pl.exitVehicle();
     world.wanted.set(0, 'released'); world.police.clear();
+    // the city goes back to normal with him, behind the black: nobody dead, no wrecks, no panic
+    pl.weapons?.clearChaos?.();
+    world.peds?.reset?.();
+    world.traffic?.reset?.();
+    G.fx?.clearEffects?.();
     const c2 = { x: q.x, z: q.z }; G.collision.resolveCircle(c2, 0.4, { y: G.groundY(q.x, q.z), height: 1.8 });
     pl.pos.set(c2.x, G.groundY(c2.x, c2.z), c2.z); pl.yaw = q.heading; pl.pitch = -0.1; pl.moveHeading = q.heading; pl.speed = 0; pl.orbit = 0;
     pl.health = 100; pl.alive = true; pl.lastShot = -9;

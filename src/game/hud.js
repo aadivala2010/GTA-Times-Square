@@ -52,6 +52,8 @@ const CSS = `
 #hud .h { position: absolute; transition: opacity .35s; }
 #hud .lbl { font-size: 1.5em; letter-spacing: .2em; color: var(--amber); text-transform: uppercase; font-weight: 700; white-space: nowrap; }
 #hud .plate { background: var(--plate); padding: 1.05em 1.6em 1.2em 1.7em; clip-path: polygon(0 0, calc(100% - 1.3em) 0, 100% 1.3em, 100% 100%, 0 100%); box-shadow: inset .3em 0 0 var(--amber); }
+#h-obj { left: var(--mx); top: var(--my); max-width: min(38em, 75vw); opacity: 0; }
+#h-obj .txt { font-size: 2.4em; line-height: 1.18; margin-top: .12em; letter-spacing: .01em; }
 
 
 /* wanted: top right, no box, the stars alone */
@@ -162,6 +164,7 @@ export function makeHud(G) {
       <line x1="-14" y1="-2" x2="-14" y2="2"/><line x1="-24" y1="-2" x2="-24" y2="2"/><line x1="14" y1="-2" x2="14" y2="2"/><line x1="24" y1="-2" x2="24" y2="2"/>
       <circle cx="0" cy="0" r="96"/></svg></div>
     <div class="h" id="h-dmg"></div>
+    <div class="h plate" id="h-obj"><div class="lbl">Objective</div><div class="txt"></div></div>
     <div class="h" id="h-heat"><div class="stars">${star.repeat(5)}</div><div class="sub"></div></div>
     <div class="h" id="h-map"><div id="h-radar"><canvas></canvas></div><div id="h-hpw"><div id="h-hp"><i></i></div></div></div>
     <div class="h" id="h-stat"><div class="lbl wpn"></div><div class="row"><img class="ico" alt=""><div class="big"></div></div></div>
@@ -177,7 +180,7 @@ export function makeHud(G) {
       ${G.level.brand ? `<div class="ts-start"><button type="button">Enter Times Square <span aria-hidden="true">›</span></button></div>` : `<div class="keys">${TITLE_KEYS.map((id) => { const b = BINDINGS.find((x) => x.id === id); return `<b>${capsOf(b).join(' / ')}</b><span>${b.label}</span>`; }).join('')}</div>
       <div class="go">Click to roam free</div>`}</div>`;
   const $ = (id) => root.querySelector(id);
-  const el = { heat: $('#h-heat'), stars: [...root.querySelectorAll('#h-heat svg')], heatSub: $('#h-heat .sub'), statBox: $('#h-stat'), stat: $('#h-stat .big'), wpn: $('#h-stat .wpn'), ico: $('#h-stat .ico'),
+  const el = { obj: $('#h-obj'), objTxt: $('#h-obj .txt'), heat: $('#h-heat'), stars: [...root.querySelectorAll('#h-heat svg')], heatSub: $('#h-heat .sub'), statBox: $('#h-stat'), stat: $('#h-stat .big'), wpn: $('#h-stat .wpn'), ico: $('#h-stat .ico'),
     scope: $('#h-scope'), hp: $('#h-hp i'), hpBar: $('#h-hp'), hpw: $('#h-hpw'), map: $('#h-map'),
     prompt: $('#h-prompt'), cross: $('#h-cross'), banner: $('#h-banner'), bT: $('#h-banner .t'), bS: $('#h-banner .s'), radar: $('#h-radar canvas'), radarBox: $('#h-radar'), dmg: $('#h-dmg'), title: $('#h-title'),
     end: $('#h-end'), endWord: $('#h-end .word'), endLbl: $('#h-end .meta .lbl'), endLn: $('#h-end .meta .ln'), fade: $('#h-fade') };
@@ -208,9 +211,10 @@ export function makeHud(G) {
   const show = (e, v) => { e.style.opacity = v ? 1 : 0; };
   const api = {
     el,
-    setVisible(v) { shown = !!v; show(el.map, v); show(el.statBox, v && (armed || inCar)); show(el.heat, v && level > 0); if (!v) location?.classList.remove('on'); else if (location) locationUntil = G.time.t + 5; },
+    setVisible(v) { shown = !!v; show(el.map, v); show(el.statBox, v && (armed || inCar)); show(el.heat, v && level > 0); show(el.obj, v && !!el.objTxt.textContent); if (!v) location?.classList.remove('on'); else if (location) locationUntil = G.time.t + 5; },
     showTitle(v) { el.title.style.display = v ? 'flex' : 'none'; },
     onStart(fn) { el.title.addEventListener('click', fn); },
+    objective(text) { el.objTxt.textContent = text || ''; show(el.obj, shown && !!text); },
     wanted(lv, evading, sub) { level = lv; el.stars.forEach((s, i) => s.classList.toggle('on', i < lv)); el.heat.classList.toggle('evading', !!evading && lv > 0); el.heatSub.textContent = sub || ''; show(el.heat, shown && lv > 0); },
     stat(main, small) { const h = main + (small ? `<small>${small}</small>` : ''); if (h !== api._stat) { api._stat = h; el.stat.innerHTML = h; } inCar = small === 'km/h'; root.classList.toggle('in-car', inCar); },   // (in-car: only vertical.css reads it)
     // what is in the hands (blank in a car), with its outline drawn from the model
@@ -237,7 +241,7 @@ export function makeHud(G) {
     fade(v) { el.fade.style.opacity = v; },
     // The map: a 3:2 plate that turns with the view (ahead is always up), an N on the rim for true north. It shows 116 m ahead
     // and behind and about 174 m to each side (wave 2: twice as far as before): buildings are dark blocks, streets the
-    // light bands between them. blips: [{ x, z, kind: 'police' | 'store' | 'car', heading }]
+    // light bands between them. blips: [{ x, z, kind: 'police' | 'target' | 'store' | 'car', heading }]
     overview() { return api.mapPic ||= drawMap(G); },
     radar(cx, cz, yaw, blips) {
       updateLocation(cx,cz);
@@ -269,12 +273,13 @@ export function makeHud(G) {
       }
       // blips, in the map's own frame; one that is off the map waits on the rim in its direction
       const cs = Math.cos(yaw), sn = Math.sin(yaw);
-      const order = { store: 0, car: 1, police: 2 };
+      const order = { store: 0, car: 1, target: 2, police: 3 };
       for (const b of [...blips].sort((p, q) => (order[p.kind] ?? 9) - (order[q.kind] ?? 9))) {
         const dx = (b.x - cx) * scale, dz = (b.z - cz) * scale; let x = dx * cs - dz * sn, y = dx * sn + dz * cs; const d = Math.hypot(x, y) || 1, lim = reach(x / d, y / d, 13 * u), edge = d > lim;
         if (edge) { x *= lim / d; y *= lim / d; }
         ctx.lineJoin = 'round';
-        if (b.kind === 'store') { // a shop: a small bag, amber outline on dark
+        if (b.kind === 'target') { const r = 9 * u; ctx.fillStyle = '#ffb056'; ctx.strokeStyle = 'rgba(8,10,14,.9)'; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.86, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.86, y); ctx.closePath(); ctx.stroke(); ctx.fill(); }
+        else if (b.kind === 'store') { // a shop: a small bag, amber outline on dark
           const r = 8.5 * u; ctx.fillStyle = 'rgba(8,10,14,.92)'; ctx.strokeStyle = '#ffb056'; ctx.lineWidth = 1.8 * u;
           ctx.beginPath(); ctx.rect(x - r, y - r * 0.55, r * 2, r * 1.6); ctx.fill(); ctx.stroke();
           ctx.beginPath(); ctx.arc(x, y - r * 0.55, r * 0.5, Math.PI, 0); ctx.stroke();

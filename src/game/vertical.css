@@ -15,6 +15,7 @@ html.vertical #hud.ts-hud #h-hp { height: .72vw; }
 html.vertical #hud.ts-hud #h-heat { top: calc(var(--my) + 4.4vw); }
 html.vertical #hud.ts-hud #h-prompt { top: 4.2vw; }
 html.vertical #hud.ts-hud #h-location { font-size: 3.8vw; }
+html.vertical #hud.ts-hud #h-obj { bottom: calc(var(--my) + 25vw); max-width: 90vw; }
 /* Keep long banner titles inside a tall viewport. */
 html.vertical #hud #h-banner .t { font-size: 7em; }
 /* the sniper's sight: sized from the width */

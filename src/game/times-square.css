@@ -26,6 +26,8 @@
   font: italic 3.8vh/1.09 "SignPainter", "Brush Script MT", Georgia, serif; color: white; text-shadow: 0 .09em .13em #111; }
 #hud.ts-hud #h-location.on { opacity: 1; }
 #h-location small { display: block; color: #d8e9c9; font-size: .81em; }
+#hud.ts-hud #h-obj { left: 50%; top: auto; bottom: 9vh; max-width: 60vw; transform: translateX(-50%); text-align: center; background: transparent; box-shadow: none; clip-path: none; text-shadow: 0 2px 2px #000; }
+#hud.ts-hud #h-obj .lbl { display: none; }
 #hud.ts-hud #h-prompt { top: 4.2vh; left: var(--mx); bottom: auto; transform: none; padding: .5em .8em; font-size: 2em; background: #101010d9; clip-path: none; }
 #hud.ts-hud #h-prompt b { background: white; }
 #hud.ts-hud #h-title { display: flex; justify-content: flex-end; align-items: flex-start; padding: 0 0 8vh 5.2vw;

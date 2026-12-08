@@ -19,6 +19,8 @@ pnpm dev
 
 Open the address that `pnpm dev` prints, usually http://localhost:5173, and click **Enter Times Square**. The first load takes a few seconds.
 
+To play a mission, enter the city, press **Esc**, open **Settings**, and select **Midtown Circuit**. Follow the objective and amber radar marker. You can replay completed missions from the same menu; free roam continues between missions.
+
 ## Controls
 
 | Key | On foot | In a car |

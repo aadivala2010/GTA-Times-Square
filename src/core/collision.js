@@ -103,7 +103,7 @@ export function makeCollision() {
       const y = opts.y ?? 0, h = opts.height ?? 1.8;
       let hit = false, nx = 0, nz = 0, tag = null, depth = 0;
       for (let iter = 0; iter < 2; iter++) {
-        const list = gather(pos.x - radius - 0.5, pos.x + radius + 0.5, pos.z - radius - 0.5, pos.z + radius + 0.5);
+        const list = gather(pos.x - radius - 0.5, pos.x + radius + 0.5, pos.z - radius - 0.5, pos.z + radius + 0.5, opts.moving !== false);
         for (let k = 0; k < list.length; k++) {
           const b = list[k];
           if (b.y1 <= y + 0.25 || b.y0 >= y + h) continue;

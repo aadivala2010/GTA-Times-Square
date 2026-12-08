@@ -33,6 +33,13 @@
 - `pnpm build`: passed.
 - Commit: `11490fc` (pushed to `main`).
 
+### R3 — Fleeing civilians clear sidewalk vehicles
+
+- The existing vehicle bypass now works on sidewalks as well as roads. During the brief bypass civilians still collide with buildings and street furniture. Respawn also restores the health of injured survivors, alongside dead civilians and fleeing state.
+- `pnpm build` and `git diff --check`: passed. Node checks confirmed a civilian flees past a vehicle blocking its sidewalk line, the bypass still respects static buildings, gunfire triggers flight, and respawn restores health and walking state.
+- Browser gameplay was omitted at the user's explicit request. The in-game appearance of the bypass remains unverified.
+- Commit hash: to be recorded in the next progress update.
+
 ## Stage 1A
 
 ### A1 — Baseline
@@ -132,4 +139,4 @@
 - Stock color, emissive, normal, roughness, and metalness maps now select mip levels for the presented pixel size at the default low quality setting. Retro character and billboard atlases use the renderer's current upscaling ratio and follow pause-menu changes. `?mipbias=0` and `?bbbias=` remain tuning controls.
 - `pnpm build` and `git diff --check`: passed. Relevant Three.js shader chunk substitutions and shared ratio wiring were checked against the installed version.
 - Browser and visual gameplay tests were omitted at the user's explicit request. Appearance and frame rate remain unverified.
-- Commit hash: to be recorded in the next progress update.
+- Commit: `2fa5ec2` (pushed to `main`).

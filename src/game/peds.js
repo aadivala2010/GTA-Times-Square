@@ -224,7 +224,8 @@ export function makePeds(G, world) {
       for (const ped of peds) {
         const h = ped.home; if (!h) continue;
         const c = ped.char;
-        if (!ped.alive) { ped.alive = true; ped.health = 60; c.setState('normal'); c.play('idle'); }
+        ped.health = 60;
+        if (!ped.alive) { ped.alive = true; c.setState('normal'); c.play('idle'); }
         c.pose = h.pose; c.seatH = h.seatH;
         ped.state = h.state; ped.line = h.line; ped.off = h.off; ped.dir = h.dir;
         ped.speed = h.speed; ped.walk = h.walk; ped.lead = h.lead; ped.lag = h.lag;
@@ -291,10 +292,12 @@ export function makePeds(G, world) {
           c.heading += angleDelta(c.heading, Math.atan2(tx - pos.x, tz - pos.z)) * Math.min(1, dt * (ped.speed > 0.2 ? 6 : 2));
           if (ped.speed > 0.03) {
             circ.x = pos.x + Math.sin(c.heading) * ped.speed * dt; circ.z = pos.z + Math.cos(c.heading) * ped.speed * dt;
-            if (G.time.t < ped.ghost) { /* squeezing past a car that stopped across the way */ }
+            if (G.time.t < ped.ghost) { // squeeze past the car, while still respecting buildings and street furniture
+              G.collision.resolveCircle(circ, 0.33, { y: pos.y, height: 1.8, moving: false });
+            }
             else if (running || (ped.tier < 4 && (frame + k) % (ped.tier * 3) === 0)) {   // (beyond 100 m nobody is tested against the street furniture)
               const hit = G.collision.resolveCircle(circ, 0.33, { y: pos.y, height: 1.8 });
-              if (hit.hit && hit.tag === 'vehicle' && inRoad(pos.x, pos.z)) { ped.blocked += running ? dt : 3 * dt; if (ped.blocked > 0.9) { ped.blocked = 0; ped.ghost = G.time.t + 2.5; } } else ped.blocked = 0;
+              if (hit.hit && hit.tag === 'vehicle') { ped.blocked += running ? dt : 3 * dt; if (ped.blocked > 0.9) { ped.blocked = 0; ped.ghost = G.time.t + 2.5; } } else ped.blocked = 0;
             }
             if (onFoot) { const dx = circ.x - pl.pos.x, dz = circ.z - pl.pos.z, d2 = dx * dx + dz * dz; if (d2 < 0.72 && d2 > 1e-4) { const d = Math.sqrt(d2), p = (0.85 - d) / d; circ.x += dx * p; circ.z += dz * p; } }
             pos.x = circ.x; pos.z = circ.z;

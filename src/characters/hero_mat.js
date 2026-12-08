@@ -128,15 +128,15 @@ export function heroMaterials(T, key, info = {}) {
   const breath = { value: 0 };
   // lead3: the source's own maps as they are (glTF normal map, its roughness in G); the light keeps its colour (uHeroSat 1); see LEAD3_* above
   const skin = (a, n, r, name) => hook(N(Object.assign(new THREE.MeshPhysicalMaterial({
-    map: tex(a, true), normalMap: tex(n), normalScale: lead3 ? new THREE.Vector2(1, -1) : new THREE.Vector2(1.4, -1.4), roughnessMap: tex(r), aoMap: lead3 ? null : r, aoMapIntensity: 0.65, roughness: 1, metalness: 0,
+    map: tex(a, true), normalMap: tex(n), normalScale: lead3 ? new THREE.Vector2(1, -1) : dark ? new THREE.Vector2(1.25, -1.25) : new THREE.Vector2(1.4, -1.4), roughnessMap: tex(r), aoMap: lead3 ? null : r, aoMapIntensity: dark ? 0.5 : 0.65, roughness: 1, metalness: 0,
     side: lead2 ? THREE.DoubleSide : THREE.FrontSide,   // (lead2's scanned mesh has a few triangles wound the wrong way; lead3's are turned outward in the build)
-    specularIntensity: 0.6, sheen: dark ? 0 : 0.12, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.25, 0.22, 0.2),
+    specularIntensity: dark ? 0.68 : 0.6, sheen: dark ? 0 : 0.12, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.25, 0.22, 0.2),
   }), { name })), 'skin', lead3 ? { breath, env: LEAD3_ENV, sss: [LEAD3_SSS, LEAD3_SSS, LEAD3_SSS], amb: LEAD3_AMB, sat: 1.0, jawDiffusion: !info.lead4 && (name === 'head' || name === 'body'), chroma: LEAD3_CHROMA, fill: LEAD3_FILL, knee: LEAD3_KNEE }
-    : { breath, env: dark ? 0.28 : 0.45, sss: lead2 ? [0.22, 0.07, 0.03] : sss, amb: lead2 ? 1.5 : dark ? 2.3 : 1.5, lightSat: lead2 });
+    : { breath, env: dark ? 0.36 : 0.45, sss: lead2 ? [0.22, 0.07, 0.03] : sss, amb: lead2 ? 1.5 : dark ? 2.3 : 1.5, fill: dark ? 1.16 : 1, sat: dark ? 0.85 : 0.6, lightSat: lead2 || dark });
   const cloth = (a, n, orm, name, leather) => hook(N(Object.assign(new THREE.MeshPhysicalMaterial({
-    map: tex(a, true), normalMap: tex(n), normalScale: new THREE.Vector2(1, -1), roughnessMap: tex(orm), metalnessMap: orm, aoMap: orm, aoMapIntensity: 1, roughness: 1, metalness: 1,
+    map: tex(a, true), normalMap: tex(n), normalScale: new THREE.Vector2(dark && !leather ? 1.2 : 1, dark && !leather ? -1.2 : -1), roughnessMap: tex(orm), metalnessMap: orm, aoMap: orm, aoMapIntensity: dark && !leather ? 0.78 : 1, roughness: 1, metalness: 1,
     side: THREE.DoubleSide, sheen: leather ? 0 : 0.12, sheenRoughness: 0.85, sheenColor: new THREE.Color(0.3, 0.3, 0.31), clearcoat: leather ? 0.15 : 0, clearcoatRoughness: 0.5,
-  }), { name })), leather ? 'leather' : 'cloth', { breath, env: leather ? 0.45 : 0.25 });
+  }), { name })), leather ? 'leather' : 'cloth', { breath, env: leather ? 0.45 : dark ? 0.32 : 0.25, amb: dark && !leather ? 1.18 : 1, fill: dark && !leather ? 1.12 : 1 });
   const mats = {
     head: skin(T.head_albedo, T.head_normal, T.head_rough, 'head'),
     body: skin(T.body_albedo, T.body_normal, T.body_rough, 'body'),

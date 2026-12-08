@@ -165,8 +165,14 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - Existing shop interiors show warmer back walls behind glass; the glass reflection overlay is weaker so room detail reads more clearly. The Port Authority landmark's existing window atlas now has varied occupied rooms and stronger mullions; its lit window and sign surfaces are included in the low-quality mirror.
 - No new citywide geometry, large textures, or shadow-casting lights were added. Billboard artwork and street layout were preserved.
 - `pnpm build` and `git diff --check`: passed. Browser, visual, gameplay, and FPS tests were omitted at the user's explicit request; appearance and performance remain unverified.
+- Commit: `dcc0002` (pushed to `main`).
+
+### G3 — Kofi's night materials
+
+- Kept the existing high-detail model, textures, animations, and LODs. Kofi's skin now keeps more of its natural color under colored light, with a modest fill and specular lift; the shirt, denim, and shoes receive a modest ambient lift and clearer normal-map folds. The clothing texture maps are unchanged.
+- `pnpm build` and `git diff --check`: passed. Browser, visual, gameplay, and FPS tests were omitted at the user's explicit request; Kofi's night appearance and the 30 FPS target remain unverified.
 - Commit hash: to be recorded in the next progress update.
 
 ### Remaining
 
-- G3 Kofi's night materials; user-run visual and FPS validation.
+- User-run visual and FPS validation at W 42nd St remains. The low-quality mirror intentionally omits nonluminous facades and car bodies, so broad reflected silhouettes present on medium and higher tiers will not appear on low.

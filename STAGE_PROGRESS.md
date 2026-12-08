@@ -187,7 +187,7 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - Reworked the 512×384 procedural landmark window atlas used by office, terminal, and hotel facades in the W 42nd St reference view. Occupied rooms now have larger warm or cool ceiling light and furniture silhouettes; the office facade has projecting floor framing. The McGraw-Hill tower gains selectively lit windows batched into its existing facade. Port Authority street-facing shops now use warm room panes, with one atlas room per storefront pane instead of squeezing the entire 8×4 atlas into each pane. Night emissive levels were increased for these window surfaces.
 - Existing billboard artwork, city layout, distant building LODs, and shadow-casting lights remain unchanged. No large texture or new full-scene render pass was added.
 - `pnpm build` and `git diff --check`: passed. Browser, visual gameplay, and FPS tests remain omitted at the user's request. The supplied Photo 2 guided the changes, but the rendered result and 30 FPS goal are not verified.
-- Commit: to be recorded after this corrective checkpoint is pushed.
+- Commit: `cf06103` (pushed to `main`).
 
 ### Remaining
 

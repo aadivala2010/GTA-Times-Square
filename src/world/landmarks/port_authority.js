@@ -204,7 +204,7 @@ function materials(G) {
     }
     mats.get('bakery-glass').emissiveIntensity = night ? 1.45 : 1.1;
     for (const style of ['terminal', 'hotel', 'office', 'warm', 'retail', 'tower']) {
-      mats.get('windows-' + style).emissiveIntensity = night ? (style === 'retail' ? 1.2 : style === 'office' || style === 'tower' ? 1.05 : 0.78) : name === 'sunset' ? 0.45 : 0.22;
+      mats.get('windows-' + style).emissiveIntensity = night ? (style === 'retail' ? 1.3 : style === 'office' || style === 'tower' ? 1.45 : 0.85) : name === 'sunset' ? 0.45 : 0.22;
     }
   }, 'Port Authority floodlights');
   return mats;
@@ -233,6 +233,20 @@ function cladding(batch, lot, y0, y1, skin, bay = 2.1, floor = 3.65) {
     if (skin === 'windows-office') {
       for (let y = y0 + floor; y < y1 - 0.1; y += floor) {
         f.box('silver', 0, f.len, y - 0.045, y + 0.045, 0, 0.13, 'klr');
+      }
+      // The first stories matter most at street level: occupied rooms sit inside raised metal sashes.
+      const sideIndex = sides.indexOf(side), nearTop = Math.min(y1, 36);
+      for (let y = y0, floorIndex = Math.floor(y0 / floor); y + floor < nearTop + 0.1; y += floor, floorIndex++) {
+        for (let u = 0, bayIndex = 0; u + bay < f.len + 0.1; u += bay, bayIndex++) {
+          if ((floorIndex * 7 + bayIndex * 3 + sideIndex * 5) % 9 > 2) continue;
+          const col = (floorIndex + bayIndex * 2) % 8, row = (floorIndex + sideIndex) % 4;
+          const a = u + 0.2, b = Math.min(f.len - 0.12, u + bay - 0.16);
+          if (b - a < 0.7) continue;
+          f.faceD('windows-tower', 0.025, a, b, y + 0.38, y + floor - 0.32, 1, [col / 8, row / 4, (col + 1) / 8, (row + 1) / 4]);
+          f.box('silver', a, a + 0.045, y + 0.38, y + floor - 0.32, 0.025, 0.14, 'k');
+          f.box('silver', b - 0.045, b, y + 0.38, y + floor - 0.32, 0.025, 0.14, 'k');
+          f.box('silver', a, b, y + 0.34, y + 0.39, 0.025, 0.14, 'k');
+        }
       }
     }
     if (skin === 'tower-bay') {

@@ -189,6 +189,15 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - `pnpm build` and `git diff --check`: passed. Browser, visual gameplay, and FPS tests remain omitted at the user's request. The supplied Photo 2 guided the changes, but the rendered result and 30 FPS goal are not verified.
 - Commit: `cf06103` (pushed to `main`).
 
+### G6 — Restore Kofi and clarify the dry-night city
+
+- After user feedback that Kofi looked worse, restored `hero.js` and `hero_mat.js` exactly to the pre-G4 G3 state and removed G4's added `hero_detail.js`. G4's building work remains. No other character, gameplay, or animation code changed.
+- Reduced the Times Square night sky gain and distance haze so the clear-weather skyline is darker blue and less veiled. Increased existing procedural and distant city window illumination without adding lights or changing render resolution, sharpening, grain, upscaling, or frame pacing.
+- Added a sparse set of visibly occupied rooms with projecting metal sashes to the first office stories of the existing landmark facade batch, and increased those landmarks' night window emissive level. No street layout, billboard artwork, or wet-weather rendering code changed.
+- The user's reported G5 result was still too similar to the reference baseline; this G6 result has not been visually or FPS tested. The original 1920×1080 low-quality W 42nd St measurements remain pre-change data, not a G6 result.
+- `pnpm build` and `git diff --check`: passed. Browser, visual gameplay, and FPS tests remain omitted at the user's request.
+- Commit: to be recorded after pushing this checkpoint.
+
 ### Remaining
 
 - User-run visual and FPS validation at W 42nd St remains. The low-quality mirror intentionally omits nonluminous facades and car bodies, so broad reflected silhouettes present on medium and higher tiers will not appear on low.

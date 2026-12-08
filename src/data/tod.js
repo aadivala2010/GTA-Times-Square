@@ -147,10 +147,11 @@ export const TOD_LEVEL = {
       rainLook: { exposure: 1.09, bloom: 1.20, fog: 1.32, skyMix: .62, skyGain: .68 },
     },
     night: {
-      // Leave a little blue in the sky behind the rooflines; street lamps still carry the exposure.
-      sky: { gain: .095, env: .62, sat: .88, horizon: 1.75 },
-      fog: { density: .00140 },
+      // A dark navy sky and clearer avenue keep lit floors legible behind the rooflines.
+      sky: { gain: .055, env: .62, sat: .88, horizon: 1.75 },
+      fog: { density: .00085 },
       post: { exposure: 1.06, bloom: .32, bloomThresh: 1.65, vignette: .26, black: .00045, contrast: 1.10, sat: 1.16, white: 1.06, shoulder: .54, tone: [.91,.97,1.10,1.045,1,.955] },
+      glow: { windows: 1.35, windowsOn: 1, interiors: 1.2, skyline: 1.4 },
       rainLook: { exposure: 1.04, bloom: 1.30, fog: 1.68, skyMix: .78, skyGain: .49 },
       wetness: 0,
     },

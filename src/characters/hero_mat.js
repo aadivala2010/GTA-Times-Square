@@ -128,7 +128,7 @@ export function heroMaterials(T, key, info = {}) {
   const breath = { value: 0 };
   // lead3: the source's own maps as they are (glTF normal map, its roughness in G); the light keeps its colour (uHeroSat 1); see LEAD3_* above
   const skin = (a, n, r, name) => hook(N(Object.assign(new THREE.MeshPhysicalMaterial({
-    map: tex(a, true), normalMap: tex(n), normalScale: lead3 ? new THREE.Vector2(1, -1) : dark ? new THREE.Vector2(name === 'head' ? 1.42 : 1.25, name === 'head' ? -1.42 : -1.25) : new THREE.Vector2(1.4, -1.4), roughnessMap: tex(r), aoMap: lead3 ? null : r, aoMapIntensity: dark ? 0.5 : 0.65, roughness: 1, metalness: 0,
+    map: tex(a, true), normalMap: tex(n), normalScale: lead3 ? new THREE.Vector2(1, -1) : dark ? new THREE.Vector2(1.25, -1.25) : new THREE.Vector2(1.4, -1.4), roughnessMap: tex(r), aoMap: lead3 ? null : r, aoMapIntensity: dark ? 0.5 : 0.65, roughness: 1, metalness: 0,
     side: lead2 ? THREE.DoubleSide : THREE.FrontSide,   // (lead2's scanned mesh has a few triangles wound the wrong way; lead3's are turned outward in the build)
     specularIntensity: dark ? 0.68 : 0.6, sheen: dark ? 0 : 0.12, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.25, 0.22, 0.2),
   }), { name })), 'skin', lead3 ? { breath, env: LEAD3_ENV, sss: [LEAD3_SSS, LEAD3_SSS, LEAD3_SSS], amb: LEAD3_AMB, sat: 1.0, jawDiffusion: !info.lead4 && (name === 'head' || name === 'body'), chroma: LEAD3_CHROMA, fill: LEAD3_FILL, knee: LEAD3_KNEE }
@@ -141,10 +141,9 @@ export function heroMaterials(T, key, info = {}) {
     head: skin(T.head_albedo, T.head_normal, T.head_rough, 'head'),
     body: skin(T.body_albedo, T.body_normal, T.body_rough, 'body'),
     cloth: cloth(T.cloth_albedo, T.cloth_normal, T.cloth_orm, 'cloth', false),
-    detail: N(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 })),
     jacket: T.jacket_albedo ? cloth(T.jacket_albedo, T.jacket_normal, T.jacket_orm, 'jacket', true) : null,
     hair: hook(N(Object.assign(new THREE.MeshPhysicalMaterial({
-      map: tex(T.hair, true), vertexColors: true, alphaHash: true, alphaTest: 0.34, side: THREE.DoubleSide, roughness: 0.54, metalness: 0,
+      map: tex(T.hair, true), vertexColors: true, alphaHash: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.42, metalness: 0,
       anisotropy: 0.75, anisotropyRotation: Math.PI / 2, specularIntensity: 0.7,
     }), { name: 'hair' })), 'hair', { sat: 0.6, env: 0.35 }),
     fur: T.fur ? hook(N(Object.assign(new THREE.MeshPhysicalMaterial({

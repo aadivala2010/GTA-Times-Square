@@ -1,6 +1,7 @@
 // West 42nd and Eighth. The photo-derived faces are printed vinyl on a folded frame.
 // All distances are metres. Keep the street-facing pieces in the same coordinates as the collision footprints.
 import * as THREE from 'three';
+import { REFLECTION_SOURCE_LAYER } from '../../render/planar.js';
 import { Batch, faceFrame, worldFrame, buildMeshes } from '../buildings/batch.js';
 import { makeRng } from '../../core/util.js';
 
@@ -72,6 +73,17 @@ function windowSkin(style) {
         grad.addColorStop(1, palette[0]);
         c.fillStyle = grad;
         c.fillRect(u + 2, v + 2, 61, 88);
+        const occupied = r > (style === 'office' ? 0.48 : 0.67);
+        if (occupied) {
+          const warm = rng() > 0.35;
+          c.fillStyle = warm ? 'rgba(255,207,142,.50)' : 'rgba(208,226,240,.43)';
+          c.fillRect(u + 5, v + 10, 55, 70);
+          c.fillStyle = warm ? '#ffe0ae' : '#e6f2fb';
+          c.fillRect(u + 9, v + 11, 42, 3);
+          c.fillStyle = 'rgba(18,25,30,.75)';
+          c.fillRect(u + 7, v + 69, 48, 11);
+          c.fillRect(u + 13 + rng() * 19, v + 52, 19, 4);
+        }
         const blinds = r > 0.43 ? Math.floor(rng() * 40 + 8) : 0;
         c.fillStyle = 'rgba(27,29,33,.30)';
         c.fillRect(u + 2, v + 3, 60, blinds);
@@ -84,6 +96,9 @@ function windowSkin(style) {
         c.fillStyle = 'rgba(204,214,214,.47)';
         c.fillRect(u + 1, v, 1, 92);
         c.fillRect(u + 1, v + 90, 63, 1);
+        c.fillStyle = 'rgba(19,28,35,.92)';
+        c.fillRect(u + 31, v + 2, 3, 87);
+        c.fillRect(u + 2, v + 44, 61, 3);
         c.fillStyle = '#53575a';
         c.fillRect(u, v + 92, 64, 4);
       }
@@ -118,7 +133,7 @@ function materials(G) {
     });
     add(name, tex, name === 'bakery-glass' ? 0.85 : name === 'tower-bay' ? 0.15 : 0.4);
   }
-  for (const style of ['terminal', 'hotel', 'office', 'warm']) add('windows-' + style, windowSkin(style), 0.22);
+  for (const style of ['terminal', 'hotel', 'office', 'warm']) add('windows-' + style, windowSkin(style), style === 'office' ? 0.52 : 0.3);
   for (const [key, label, bg, fg] of [
     ['terminal-sign', 'Port Authority Bus Terminal', '#263338', '#efeee5'],
     ['subway', 'Subway   42 St – Port Authority', '#15191b', '#faf9f4'],
@@ -402,12 +417,13 @@ export function addPortAuthority(G, parent) {
       ];
       for (let i = 1; i < cable.length; i++) bar(batch, 'iron', cable[i - 1], cable[i], 0.03);
     } else neighbours(batch, lot);
-    buildMeshes(
+    const meshes = buildMeshes(
       batch,
       (key) => ({ material: mats.get(key), cast: skins[key] !== undefined, receive: true }),
       group,
       lot.id
     );
+    for (const mesh of meshes) if (/windows-|bakery-glass|lamp|sign/.test(mesh.name)) mesh.layers.enable(REFLECTION_SOURCE_LAYER);
     G.collision.addBox({
       minX: lot.minX,
       maxX: lot.maxX,

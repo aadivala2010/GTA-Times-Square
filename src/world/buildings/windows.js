@@ -51,7 +51,13 @@ export function makeCardMaterial(uniforms) {
             a = mix(a, a * 0.32, step(abs(q.x - doorX), 0.44) * step(q.y, 2.05));
             float picX = 0.7 + bh11(seed + 8.0) * (bmax.x - bmin.x - 1.4);
             a = mix(a, vec3(bh11(seed + 9.0), bh11(seed + 10.0), bh11(seed + 11.0)) * 0.6, step(abs(q.x - picX), 0.38) * step(abs(q.y - 1.65), 0.27));
-            if (kind > 0.5 && kind < 1.5) a *= 0.8 + 0.2 * step(0.12, fract(q.y * 2.4)) ;
+            if (kind > 0.5 && kind < 1.5) {
+              // Office desks and a dark partition break up otherwise flat, evenly lit floors.
+              float partition = step(abs(q.x - (1.0 + bh11(seed + 23.0) * (bmax.x - bmin.x - 2.0))), 0.045);
+              a *= (0.82 + 0.18 * step(0.12, fract(q.y * 2.4))) * (1.0 - 0.55 * partition);
+              float desk = step(q.y, 0.72 + 0.15 * bh11(seed + 24.0)) * step(0.27, fract(q.x / 1.55));
+              a *= 1.0 - 0.42 * desk;
+            }
             // furniture against the back wall: dark blocks of different heights (sofa, shelves, wardrobe, desks)
             float fc = floor(q.x / 0.85); float fh = bh11(seed + fc * 7.13) * 2.1 * step(0.42, bh11(seed + fc * 3.31));
             a *= 1.0 - 0.8 * step(q.y, fh);
@@ -70,6 +76,7 @@ export function makeCardMaterial(uniforms) {
           // the ceiling fitting itself: the hottest thing in a room seen from the street below
           if (kind < 0.5 && d.y > 0.0 && t >= tM.y - 1e-4 && t < tM.z - 1e-4) tube += smoothstep(0.34, 0.16, length(hp.xz - L.xz)) * 3.0;
           vec3 room = (a * lit * fall + lit * tube * 1.6) * 3.4;
+          if (kind > 0.5 && kind < 1.5) room *= 0.88 + 0.24 * bh11(seed + 25.0);
           // blinds and curtains
           float bl = step(1.0 - min(blind, 0.88 + 0.1 * bh11(seed + 19.0)), uv.y);
           float sf = uv.y * size.y * 16.0;
@@ -94,8 +101,8 @@ export function makeCardMaterial(uniforms) {
           rough = mix(rough, 0.16, max(bl, cur) * 0.5);
           // glazing bars
           float divX = vC3.x; float rail = vC3.w; float bar = 0.0;
-          if (divX > 1.5) { float f = fract(uv.x * divX); float dm = min(f, 1.0 - f) / divX * size.x; bar = step(dm, 0.028) * step(0.03, uv.x * size.x) * step(0.03, (1.0 - uv.x) * size.x); }
-          if (rail > 0.0) bar = max(bar, step(abs(uv.y - rail) * size.y, 0.028));
+          if (divX > 1.5) { float f = fract(uv.x * divX); float dm = min(f, 1.0 - f) / divX * size.x; bar = step(dm, 0.036) * step(0.03, uv.x * size.x) * step(0.03, (1.0 - uv.x) * size.x); }
+          if (rail > 0.0) bar = max(bar, step(abs(uv.y - rail) * size.y, 0.034));
           float aa = clamp(1.0 - fwidth(uv.x * size.x) * 6.0, 0.0, 1.0);
           bar *= aa;
           alb = mix(alb, vec3(0.05, 0.05, 0.055), bar); em = mix(em, em * 0.04, bar); rough = mix(rough, 0.55, bar); metal = mix(metal, 0.0, bar);
@@ -111,7 +118,7 @@ export function makeCardMaterial(uniforms) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += cardEm;`);
   };
-  m.customProgramCacheKey = () => 'bld_window_card_v6';
+  m.customProgramCacheKey = () => 'bld_window_card_v7';
   return m;
 }
 
@@ -177,10 +184,10 @@ export function lightPattern(r0, floors, bays, mode, litP) {
     let runs = [];
     if (mode === 'runs') {
       if (r.chance(litP + 0.36)) {
-        const k = r.chance(0.35) ? 2 : 1;
+        const k = r.chance(0.55) ? 2 : 1;
         for (let i = 0; i < k; i++) {
-          const len = Math.max(1, Math.round(r.range(0.25, 1.0) * bays)), s = r.int(0, Math.max(0, bays - len));
-          const col = r.chance(0.5) ? COOL : r.pick([GREENISH, WARMWHITE, DAYLIGHT, WARMWHITE]);
+          const len = Math.max(1, Math.round(r.range(0.18, 0.65) * bays)), s = r.int(0, Math.max(0, bays - len));
+          const col = r.chance(0.4) ? COOL : r.pick([GREENISH, WARMWHITE, DAYLIGHT, WARMWHITE]);
           runs.push({ s, e: s + len, col, I: r.range(0.6, 1.5) });
         }
       }

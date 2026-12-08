@@ -374,7 +374,7 @@ export function makeAtlases(G) {
     for (let k = 0; k < 3; k++) { const lx = 60 + rq() * 400, ly = 186 + rq() * 12; rfx.fillStyle = 'rgba(255,40,30,0.7)'; rfx.fillRect(lx, ly, 5, 2.5); rfx.fillRect(lx + 16, ly, 5, 2.5); }
   }
   const reflTex = new THREE.CanvasTexture(rfc); reflTex.colorSpace = THREE.SRGBColorSpace; reflTex.wrapS = THREE.RepeatWrapping;
-  const reflMat = new THREE.MeshBasicMaterial({ map: reflTex, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }); reflMat.name = 'bld_glass_reflection'; G.tod?.bindColor(reflMat, 'shopGlass');
+  const reflMat = new THREE.MeshBasicMaterial({ map: reflTex, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }); reflMat.name = 'bld_glass_reflection'; G.tod?.bindColor(reflMat, 'shopGlass');
 
   // Light thrown out of a shopfront onto the pavement and road: an additive pool, brightest at the glass.
   const spc = canvas(128, 128), spx = spc.getContext('2d'), spd = spx.createImageData(128, 128);

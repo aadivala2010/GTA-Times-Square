@@ -157,8 +157,16 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - Low quality now renders tagged lit window and storefront surfaces, signs, billboards, street and traffic lamps, and vehicle lamps into the existing planar target. Source meshes beyond 180 m plus their bounds are culled. Building structure, road meshes, pedestrians, and vehicle bodies remain out of this pass. Medium and higher retain the full-scene pass; `?planar=0` remains available.
 - Kept the mirror camera, projection, wetness breakup, ripple response, and road sampling. Low quality uses a black reflection background, a narrower wet-light streak, and a lower highlight ceiling so asphalt remains dark and billboard colors do not spread as broadly.
 - `pnpm build` and `git diff --check`: passed. Browser, visual, gameplay, and FPS tests were omitted at the user's explicit request; reflection appearance and the 30 FPS target are unverified.
+- Commit: `29542ad` (pushed to `main`).
+
+### G2 — Nearby building rooms and storefront glass
+
+- Existing near-facade office windows now vary shorter lit-room runs, show desk and partition silhouettes, and have more legible glazing bars. Distant building LOD remains on its existing path.
+- Existing shop interiors show warmer back walls behind glass; the glass reflection overlay is weaker so room detail reads more clearly. The Port Authority landmark's existing window atlas now has varied occupied rooms and stronger mullions; its lit window and sign surfaces are included in the low-quality mirror.
+- No new citywide geometry, large textures, or shadow-casting lights were added. Billboard artwork and street layout were preserved.
+- `pnpm build` and `git diff --check`: passed. Browser, visual, gameplay, and FPS tests were omitted at the user's explicit request; appearance and performance remain unverified.
 - Commit hash: to be recorded in the next progress update.
 
 ### Remaining
 
-- G2 nearby facade and storefront appearance; G3 Kofi's night materials; user-run visual and FPS validation.
+- G3 Kofi's night materials; user-run visual and FPS validation.

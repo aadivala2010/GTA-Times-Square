@@ -77,7 +77,7 @@ export function makeGround(ctx) {
   function room(F, a, b, depth, th, k, o = {}) {
     const gy = F.gy, ceil = 3.55, dn = -0.27, df = -depth, T = th.T.map((v) => v * k);
     { const bk = o.back || th.back, c = I.backs[bk], tw = bk === 'lobby' ? b - a : 6.4;
-      for (let u = a; u < b - 0.01; u += tw) { const u1 = Math.min(b, u + tw), f = (u1 - u) / tw; F.faceD('@int', df, u, u1, gy, ceil, 1, [c[0], c[1], c[0] + (c[2] - c[0]) * f, c[3]]); F.tint('@int', T[0] * 0.8, T[1] * 0.8, T[2] * 0.8, T[0] * 1.05, T[1] * 1.05, T[2] * 1.05); } }
+      for (let u = a; u < b - 0.01; u += tw) { const u1 = Math.min(b, u + tw), f = (u1 - u) / tw; F.faceD('@int', df, u, u1, gy, ceil, 1, [c[0], c[1], c[0] + (c[2] - c[0]) * f, c[3]]); F.tint('@int', T[0] * 0.9, T[1] * 0.86, T[2] * 0.78, T[0] * 1.16, T[1] * 1.1, T[2] * 0.98); } }
     tiles(F, gy + 0.006, a, b, dn, df, I.floors[th.floor], 1, T.map((v) => v * 0.42), T.map((v) => v * 0.8));
     tiles(F, ceil, a, b, dn, df, I.ceils[th.ceil], -1, T.map((v) => v * 1.0), T.map((v) => v * 1.0));
     const sideC = th.gondola || th.back === 'pawn' || th.back === 'books' || th.back === 'pharmacy' || th.back === 'lobby' || th.back === 'generic' ? I.backs[th.back === 'fridge' ? 'market' : th.back] : I.wall, sf = Math.min(1, (depth - 0.27) / 6.4), sUv = [sideC[0], sideC[1], sideC[0] + (sideC[2] - sideC[0]) * sf, sideC[3]];

@@ -205,6 +205,7 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - At W 42nd St, the existing landmark window atlas uses darker office and tower glass while keeping warm and cool occupied rooms. More of the McGraw-Hill tower's existing batched window slots are lit. No new texture, shadow-casting light, render pass, or internal resolution increase was added. Kofi and wet-weather code were not changed.
 - The recorded 1920×1080 low-quality baseline at W 42nd St remains pre-change: clear 27–28 FPS (1% low 24), rain with normal planar mirror 21 FPS (1% low 19), mirror disabled 27 FPS, mirror resolution halved 22 FPS. There is no post-change laptop FPS measurement; 30 FPS is not claimed.
 - `pnpm build` and `git diff --check`: passed. After the user asked to stop testing and get to coding, browser, visual, and FPS checks of the final change were omitted. Its final appearance and frame rate remain unverified.
+- Commit: `dbf7431` (pushed to `main`).
 
 ### Remaining
 

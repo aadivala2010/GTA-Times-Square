@@ -38,7 +38,7 @@
 - The existing vehicle bypass now works on sidewalks as well as roads. During the brief bypass civilians still collide with buildings and street furniture. Respawn also restores the health of injured survivors, alongside dead civilians and fleeing state.
 - `pnpm build` and `git diff --check`: passed. Node checks confirmed a civilian flees past a vehicle blocking its sidewalk line, the bypass still respects static buildings, gunfire triggers flight, and respawn restores health and walking state.
 - Browser gameplay was omitted at the user's explicit request. The in-game appearance of the bypass remains unverified.
-- Commit hash: to be recorded in the next progress update.
+- Commit: `2826d68` (pushed to `main`).
 
 ## Stage 1A
 
@@ -140,3 +140,10 @@
 - `pnpm build` and `git diff --check`: passed. Relevant Three.js shader chunk substitutions and shared ratio wiring were checked against the installed version.
 - Browser and visual gameplay tests were omitted at the user's explicit request. Appearance and frame rate remain unverified.
 - Commit: `2fa5ec2` (pushed to `main`).
+
+### V8 — Clearer low-quality gameplay
+
+- After reviewing an actual 1920×1080 low-quality gameplay screenshot, increased the default low-tier internal render ratio from 0.525 to 0.6 and reduced the temporal output sharpen from 1.0 to 0.6. URL overrides remain available.
+- `pnpm build` and `git diff --check`: passed. Headless Chrome captured the player scene without console errors at 1280×720: the scene buffer grew from 672×378 to 768×432. Visual inspection showed less gritty road and sign edges, with a modest clarity gain. A 0.62 trial added more cost for little extra visible improvement and was not chosen.
+- SwiftShader reported GPU time of 35.88 ms before and 47.2 ms after. It is software rendering, so these numbers do not predict laptop FPS. The user's current 32 FPS reading may decrease; real-device FPS remains unverified.
+- Commit hash: to be recorded in the next progress update.

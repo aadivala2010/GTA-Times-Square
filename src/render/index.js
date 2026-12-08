@@ -401,7 +401,7 @@ export async function create(G, canvas) {
   //
   // The patch is installed on every run, not only on dense displays. The upscaler is also the low tier's
   // default at pixel ratio 1 (resize below: `pixelRatio >= 1.5 || q.name === 'low'`), so gating it on
-  // window.devicePixelRatio meant the usual laptop picture — low quality, 1x canvas, scene shaded at 0.525 —
+  // window.devicePixelRatio meant the usual laptop picture — low quality, 1x canvas, scene shaded below 1x —
   // sampled every character, sign, billboard and vehicle map one mip too coarse, with nothing on screen to
   // compensate. The bias is 0 whenever the upscaler is off, so the patch costs nothing then but a uniform.
   {

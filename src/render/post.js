@@ -606,12 +606,10 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
     uniforms: { comp: compMat.uniforms, combine: combineMat.uniforms, ao: aoMat.uniforms, rays: raysMat.uniforms, final: finalMat.uniforms, down: downMat.uniforms },
     setSize(w, h, pixelRatio = 1, iw = w, ih = h) {
       W = w; H = h; IW = iw; IH = ih; upscaled = iw < w;
-      // Sharpen and grain are tuned per output pixel. At 1x the picture is stretched over a dense
-      // display and wants the stronger sharpen it always had; at native 2x the detail is really there,
-      // so the sharpen is halved (0.4: a light lift, no grit on brick or asphalt) and the grain, now a
-      // quarter of the size, is eased a little so dark walls do not look noisy.
+      // Sharpen and grain are tuned per output pixel. The upscaled low tier already has fine
+      // texture detail; strong output sharpening makes its unresolved detail look gritty.
       const hi = Math.min(1, Math.max(0, pixelRatio - 1));
-      if (P.sharp === undefined) finalMat.uniforms.uSharp.value = upscaled ? Number(P.upsharp || 1.0) : 0.8 - 0.4 * hi;   // (a mild lift after the upscaler's gathering)
+      if (P.sharp === undefined) finalMat.uniforms.uSharp.value = upscaled ? Number(P.upsharp ?? 0.6) : 0.8 - 0.4 * hi;
       if (P.grain === undefined) finalMat.uniforms.uGrain.value = 0;
       const ihw = Math.max(2, iw >> 1), ihh = Math.max(2, ih >> 1), hw = Math.max(2, w >> 1), hh = Math.max(2, h >> 1);
       aoA.setSize(ihw, ihh); aoB.setSize(ihw, ihh);

@@ -11,7 +11,7 @@ const DIFF_KNEE = '0.350', DIFF_MAX = 0.8;
 // The atlas is sampled for the size the picture is finally shown at, not the size the scene is drawn at:
 // uRtMip is G.render.mipScale (1 normally, the temporal upscaler's internal ratio under the low tier). It
 // scales the derivative-based reads and the texel-edge width, so a texel drawn as a crisp square is one
-// output pixel wide rather than two soft ones when the scene is shaded at 0.525.
+// output pixel wide rather than two soft ones when the scene is shaded below output resolution.
 let MIP = { value: 1 };
 // G.render.mipScale is a stable object written by the renderer's resize(), so every retro material compiled
 // after this call shares it and follows a pause-menu toggle of the upscaler without recompiling.

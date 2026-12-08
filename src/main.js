@@ -127,7 +127,7 @@ async function main() {
   if (!G.render) G.render = await (await import('./core/baseline_render.js')).create(G, canvas);
   // Default gameplay output is 1x (CSS pixels), so the browser blits the canvas without stretching it:
   // at 0.75x the picture was shaded at 0.525 and then resampled twice (upscaler, then browser), which
-  // is what made the game look blurry and grainy. The low tier still shades the scene at 0.525 through
+  // is what made the game look blurry and grainy. The low tier shades the scene at 0.6 through
   // the temporal upscaler, so this costs only the presentation passes, not the scene. `?pr=` pins
   // another ratio; the test harness keeps its device-pixel default. Key P cycles auto / 1x / 1.5x / 2x;
   // auto can adjust for frame rate.

@@ -17,7 +17,7 @@ import { relaxFittedFingers } from './lead_finger_bind.js';
 import { fingerQuats, fingerBoneName } from './fingers.js';
 import { buildPerson, mitten, QUALITY } from './retro/body.js';
 import { buildJacket, buildSack, buildGpuBoxes } from './retro/props.js';
-import { retroMaterial } from './retro/mat.js';
+import { retroMaterial, bindRetroMip } from './retro/mat.js';
 import { retroArm } from './retro/fparms.js';
 import { RB } from './retro/build.js';
 import { Atlas } from './retro/atlas.js';
@@ -35,6 +35,8 @@ const IDENT = new THREE.Matrix4();
 
 export async function create(G) {
   if (G.params && G.params.chars === 'hd') { const hd = await import('./hd.js'); return hd.create(G); }
+  // (sample the atlases for the presented size, not the smaller shaded one; ?mipbias=0 is the audit's "before")
+  bindRetroMip(G.params && G.params.mipbias === '0' ? null : G.render && G.render.mipScale);
   const cache = new Map(), list = [], _v = new THREE.Vector3(), HAND_M = gunMatrixForHand(), rng = G.rng.fork('characters');
   let frameNo = 0, serial = 0, crowd = null, phoneGeo = null, phoneMat = null;
   G.camera.layers.enable(MIRROR_LAYER);

@@ -8,13 +8,21 @@ import * as THREE from 'three';
 import { CH_FILL } from '../mats.js';
 
 const DIFF_KNEE = '0.350', DIFF_MAX = 0.8;
+// The atlas is sampled for the size the picture is finally shown at, not the size the scene is drawn at:
+// uRtMip is G.render.mipScale (1 normally, the temporal upscaler's internal ratio under the low tier). It
+// scales the derivative-based reads and the texel-edge width, so a texel drawn as a crisp square is one
+// output pixel wide rather than two soft ones when the scene is shaded at 0.525.
+let MIP = { value: 1 };
+// G.render.mipScale is a stable object written by the renderer's resize(), so every retro material compiled
+// after this call shares it and follows a pause-menu toggle of the upscaler without recompiling.
+export function bindRetroMip(u) { MIP = u && typeof u.value === 'number' ? u : { value: 1 }; }
 const SHADER = {
   map: `#ifdef USE_MAP
-    { vec2 rtS = vec2( uRtTex ), rtP = vMapUv * rtS, rtW = max( fwidth( rtP ), vec2( 1e-4 ) ), rtI = floor( rtP - 0.5 ), rtF = rtP - 0.5 - rtI;
+    { vec2 rtS = vec2( uRtTex ), rtP = vMapUv * rtS, rtW = max( fwidth( rtP ) * uRtMip, vec2( 1e-4 ) ), rtI = floor( rtP - 0.5 ), rtF = rtP - 0.5 - rtI;
       vec2 rtE = clamp( ( rtF - 0.5 ) / rtW + 0.5, 0.0, 1.0 );                     // crisp step between texels, one pixel wide
       vec2 rtUv = ( rtI + 0.5 + rtE ) / rtS;
       rtUv = mix( rtUv, vMapUv, smoothstep( 0.6, 1.1, max( rtW.x, rtW.y ) ) );     // smaller than a pixel: plain filtering
-      vec4 sampledDiffuseColor = textureGrad( map, rtUv, dFdx( vMapUv ), dFdy( vMapUv ) );
+      vec4 sampledDiffuseColor = textureGrad( map, rtUv, dFdx( vMapUv ) * uRtMip, dFdy( vMapUv ) * uRtMip );
       diffuseColor *= sampledDiffuseColor; }
   #endif`,
   light: `#include <aomap_fragment>
@@ -36,7 +44,8 @@ export function retroMaterial(map, { name = 'ch_retro', spec = 0.05, side = THRE
   const texSize = map ? map.userData.texSize || map.image.width : 1;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uChFill = CH_FILL; sh.uniforms.uRtTex = { value: texSize }; sh.uniforms.uRtSpec = { value: spec }; sh.uniforms.uRtSat = { value: 0.5 };
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uChFill;\nuniform float uRtTex;\nuniform float uRtSpec;\nuniform float uRtSat;\nvoid main() {')
+    sh.uniforms.uRtMip = MIP;
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uChFill;\nuniform float uRtTex;\nuniform float uRtSpec;\nuniform float uRtSat;\nuniform float uRtMip;\nvoid main() {')
       .replace('#include <map_fragment>', crisp ? SHADER.map : '#include <map_fragment>').replace('#include <aomap_fragment>', SHADER.light);
   };
   // crisp: texels drawn as squares up close (the code-built atlases); the Blender-painted ones are filtered as the

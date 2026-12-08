@@ -214,7 +214,12 @@ export async function createBillboards(G) {
   }
   const list = [], segList = [];
   for (const s of screens) quads(s, list);
-  const uTime = { value: 0 }, uDyn = { value: G.params.screenanim === '0' ? 0 : 1 }, uBias = { value: Number(G.params.bbbias) > 0 ? Number(G.params.bbbias) : 1 }, ledU = { uWash: { value: new THREE.Vector3() }, uPitch: { value: Number(G.params.ledpitch) > 0 ? Number(G.params.ledpitch) : 0.02 }, uMirror: { value: 1 }, uSat: { value: 1 } };
+  // uBias is the mip lift the screens get while the picture is drawn below its output size (the low tier's
+  // temporal upscaler): it follows G.render.mipScale, the same ratio the world materials scale their own
+  // gradients by, so the atlas is filtered for the pixels it is finally shown at instead of the smaller
+  // picture's. ?bbbias= pins a value for tuning. It also divides the footprint measure below, so how small
+  // on screen a distant screen has to be stays the same.
+  const uTime = { value: 0 }, uDyn = { value: G.params.screenanim === '0' ? 0 : 1 }, uBias = Number(G.params.bbbias) > 0 ? { value: Number(G.params.bbbias) } : (G.render && G.render.mipScale) || { value: 1 }, ledU = { uWash: { value: new THREE.Vector3() }, uPitch: { value: Number(G.params.ledpitch) > 0 ? Number(G.params.ledpitch) : 0.02 }, uMirror: { value: 1 }, uSat: { value: 1 } };
   const mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }); mat.name = 'billboard_screens';
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, ledU); sh.uniforms.uTime = uTime; sh.uniforms.uDyn = uDyn; sh.uniforms.uBias = uBias; sh.uniforms.uFar = { value: G.params.farscreens === '0' ? 0 : 1 }; sh.uniforms.uTick = { value: G.params.bbtick !== undefined ? Number(G.params.bbtick) : 1 };   // (?bbtick=0: distant tickers run as near ones) sh.uniforms.uKill = { value: new THREE.Vector3(...[1, 2, 3].map((k) => String(G.params.bbkill || '').includes(k) ? 1 : 0)) };   // (debug: ?bbkill=1 modes off, 2 tickers still, 3 no cuts) sh.uniforms.uDigits = { value: cellOf(SP.digits) }; sh.uniforms.uTake = { value: cellOf(SP.take) };   // (one picture's cell; the second sits beside it)
@@ -250,7 +255,7 @@ export async function createBillboards(G) {
           // A ticker's dot-matrix text running past the pixel grid strobes once its dots are about a pixel apart (beyond about
           // 30 m at 1728x1117 x2; the measure is texels per pixel, so it follows the resolution): from there it fades to the same text standing still, by how small it is on screen (a fade, not a stop, so the
           // run never jumps), and a distant ticker reads as a lit band with a headline on it.
-          if (vAnim.x != 0.0) { float bbFoot = max(length(bbDx), length(bbDy)) * 4096.0, bbW = uTick * smoothstep(0.35, 0.7, bbFoot); if (bbW > 0.0) bbC = mix(bbC, BB_TEX(bbFi, vLuv), bbW); }
+          if (vAnim.x != 0.0) { float bbFoot = max(length(bbDx), length(bbDy)) * 4096.0 / uBias, bbW = uTick * smoothstep(0.35, 0.7, bbFoot); if (bbW > 0.0) bbC = mix(bbC, BB_TEX(bbFi, vLuv), bbW); }
           if (bbIn < 1.0) {
             float e = bbSeed < 0.5 ? vLuv.x : 1.0 - vLuv.x;                                          // the edge it comes in from
             if (e > bbIn) bbC = vec4(BB_TEX(bbFi, vec2(bbSeed < 0.5 ? 0.004 : 0.996, 0.5)).rgb * 0.3, 1.0);   // (its edge colour, dimmed: a white edge pixel must not become a white panel)

@@ -384,21 +384,48 @@ export async function create(G, canvas) {
   // ?upscale=0|1 switches the temporal upscaler (G.render.upscale, G.render.setUpscale(on)); ?upratio=<0.5..0.95> sets its internal scale
   const upRatio = Number(P.upratio) >= 0.5 && Number(P.upratio) <= 0.95 ? Number(P.upratio) : q.name === 'low' ? q.scale : 0.7;
   let upOn = P.upscale !== undefined ? P.upscale !== '0' : UPSCALE_DEFAULT, lastSize = [4, 4, 1];
+  // ?mipbias=0 drops the LOD lift below (stock colour, emissive, normal, roughness and metalness maps, and the
+  // retro character atlases), to photograph what the smaller upscaled picture costs those maps when nothing
+  // compensates for them (?bbbias=1 does the same for the billboard atlas, which has its own tuning switch).
+  const mipLift = P.mipbias !== '0';
   // Textures are picked for the size they are drawn at, which under the upscaler is smaller than the size they
   // are shown at: they would come out half a mip level soft. The world materials scale their own gradients
-  // (mipScale, a uniform they share); stock colour and emissive maps get a fixed bias, set when the page loads.
+  // (mipScale, a uniform they share); stock colour, emissive, normal, roughness and metalness maps get a
+  // per-pixel LOD bias here.
   const mipScale = { value: 1 };
   // The bias follows the upscaler at run time (G.render.setUpscale from the pause menu): it is a uniform the stock
   // shaders read, shared by reference by every stock material (three copies a plain-object uniform value by
   // reference when it clones a material's uniforms, and uploads a vec2 from any object with x and y), so one
   // write reaches them all without a recompile. Set in resize(): log2(upRatio) while upscaling, else 0.
   const mipBias = { x: 0, y: 0 };
-  if ((window.devicePixelRatio || 1) >= 1.5) {
+  //
+  // The patch is installed on every run, not only on dense displays. The upscaler is also the low tier's
+  // default at pixel ratio 1 (resize below: `pixelRatio >= 1.5 || q.name === 'low'`), so gating it on
+  // window.devicePixelRatio meant the usual laptop picture — low quality, 1x canvas, scene shaded at 0.525 —
+  // sampled every character, sign, billboard and vehicle map one mip too coarse, with nothing on screen to
+  // compensate. The bias is 0 whenever the upscaler is off, so the patch costs nothing then but a uniform.
+  {
+    // [chunk, sampler, its uv varying, the chunk that declares its uniforms]. Colour, emissive and normal are
+    // the ones that read as detail: a softened normal map flattens the lighting (cloth weave, brick courses, skin
+    // pores) instead of blurring a pattern, and a softened roughness map smears the specular breakup that makes
+    // wet asphalt, leather and car paint read as materials rather than flat colour.
     const C = THREE.ShaderChunk, decl = '\n#ifndef RUNOFF_MIPB\n#define RUNOFF_MIPB\nuniform vec2 runoffMipBias;\n#endif\n';
-    C.map_fragment = C.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, runoffMipBias.x )');
-    C.emissivemap_fragment = C.emissivemap_fragment.replace('texture2D( emissiveMap, vEmissiveMapUv )', 'texture2D( emissiveMap, vEmissiveMapUv, runoffMipBias.x )');
-    C.map_pars_fragment = decl + C.map_pars_fragment; C.emissivemap_pars_fragment = decl + C.emissivemap_pars_fragment;
-    for (const k in THREE.ShaderLib) { const L = THREE.ShaderLib[k]; if (L.uniforms && /map_fragment|emissivemap_fragment/.test(L.fragmentShader)) L.uniforms.runoffMipBias = { value: mipBias }; }
+    const maps = [
+      ['map_fragment', 'map', 'vMapUv', 'map_pars_fragment'],
+      ['emissivemap_fragment', 'emissiveMap', 'vEmissiveMapUv', 'emissivemap_pars_fragment'],
+      ['normal_fragment_maps', 'normalMap', 'vNormalMapUv', 'normalmap_pars_fragment'],
+      ['roughnessmap_fragment', 'roughnessMap', 'vRoughnessMapUv', 'roughnessmap_pars_fragment'],
+      ['metalnessmap_fragment', 'metalnessMap', 'vMetalnessMapUv', 'metalnessmap_pars_fragment'],
+    ];
+    const pars = new Set(), frags = new Set();
+    for (const [chunk, tex, uv, parsChunk] of maps) {
+      const from = `texture2D( ${tex}, ${uv} )`, biased = `texture2D( ${tex}, ${uv}, runoffMipBias.x )`;
+      C[chunk] = C[chunk].replaceAll(from, biased);
+      pars.add(parsChunk); frags.add(chunk);
+    }
+    for (const k of pars) C[k] = decl + C[k];
+    const test = new RegExp([...frags].join('|'));
+    for (const k in THREE.ShaderLib) { const L = THREE.ShaderLib[k]; if (L.uniforms && test.test(L.fragmentShader)) L.uniforms.runoffMipBias = { value: mipBias }; }
   }
   let inCar = false;
   let mirrorBase = [8, 8];
@@ -428,7 +455,7 @@ export async function create(G, canvas) {
       // ratio, shifted by a different fraction of a pixel every frame, and post.js gathers those frames
       // into a full-resolution history, so a frame shades only upRatio squared of the output's pixels.
       const up = upOn && (pixelRatio >= 1.5 || q.name === 'low'), ipr = up ? pixelRatio * upRatio : pixelRatio;
-      api.upscaling = up; api.upscale = upOn; mipScale.value = up ? upRatio : 1; mipBias.x = up ? Math.log2(upRatio) : 0; lastSize = [width, height, pixelRatio];
+      api.upscaling = up; api.upscale = upOn; mipScale.value = up ? upRatio : 1; mipBias.x = up && mipLift ? Math.log2(upRatio) : 0; lastSize = [width, height, pixelRatio];
       Wi = up ? Math.max(4, Math.floor(width * ipr)) : W; Hi = up ? Math.max(4, Math.floor(height * ipr)) : H;
       // Four samples a pixel at 1x; two once the picture is rendered at 1.75x or more, where a pixel is a
       // third of the size and SMAA still follows (measured at 3456x2234: 1.0 ms a frame), and two under the

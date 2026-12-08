@@ -126,3 +126,10 @@
 - `pnpm build`: passed.
 - Not measured: real-laptop frame rate. The headless renderer is software (SwiftShader) and does not represent a GPU. Confirm with the in-game frame rate counter; `?upratio=0.6` is the next step up in sharpness and `?pr=0.75` restores the previous presentation if it is too slow.
 - Commit: `24da6f4` (pushed to `main`).
+
+### V7 — Texture detail with temporal upscaling
+
+- Stock color, emissive, normal, roughness, and metalness maps now select mip levels for the presented pixel size at the default low quality setting. Retro character and billboard atlases use the renderer's current upscaling ratio and follow pause-menu changes. `?mipbias=0` and `?bbbias=` remain tuning controls.
+- `pnpm build` and `git diff --check`: passed. Relevant Three.js shader chunk substitutions and shared ratio wiring were checked against the installed version.
+- Browser and visual gameplay tests were omitted at the user's explicit request. Appearance and frame rate remain unverified.
+- Commit hash: to be recorded in the next progress update.

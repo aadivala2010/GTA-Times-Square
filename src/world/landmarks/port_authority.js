@@ -57,6 +57,8 @@ function windowSkin(style) {
     hotel: ['#455c6d', '#86929e', '#a78b84'],
     office: ['#354e5e', '#708b9b', '#8b9fa8'],
     warm: ['#825e58', '#c0987e', '#b87866'],
+    retail: ['#5a493e', '#ae8064', '#d9ae7c'],
+    tower: ['#354e5e', '#708b9b', '#8b9fa8'],
   }[style];
   const rng = makeRng(501 + style.charCodeAt(0));
   const tex = canvasTexture(512, 384, (c, w, h) => {
@@ -73,16 +75,29 @@ function windowSkin(style) {
         grad.addColorStop(1, palette[0]);
         c.fillStyle = grad;
         c.fillRect(u + 2, v + 2, 61, 88);
-        const occupied = r > (style === 'office' ? 0.48 : 0.67);
+        const occupied = style === 'tower' || r > (style === 'retail' ? 0.12 : style === 'office' ? 0.42 : style === 'terminal' ? 0.53 : 0.61);
         if (occupied) {
-          const warm = rng() > 0.35;
-          c.fillStyle = warm ? 'rgba(255,207,142,.50)' : 'rgba(208,226,240,.43)';
-          c.fillRect(u + 5, v + 10, 55, 70);
-          c.fillStyle = warm ? '#ffe0ae' : '#e6f2fb';
-          c.fillRect(u + 9, v + 11, 42, 3);
-          c.fillStyle = 'rgba(18,25,30,.75)';
-          c.fillRect(u + 7, v + 69, 48, 11);
-          c.fillRect(u + 13 + rng() * 19, v + 52, 19, 4);
+          const warm = style === 'retail' || rng() > 0.35;
+          const room = c.createLinearGradient(u + 3, v + 4, u + 60, v + 75);
+          room.addColorStop(0, warm ? '#cfb594' : '#b7c9d4');
+          room.addColorStop(0.6, warm ? '#a8886a' : '#859ba9');
+          room.addColorStop(1, warm ? '#695d55' : '#4a5b68');
+          c.fillStyle = room;
+          c.fillRect(u + 4, v + 5, 56, 75);
+          // A luminous ceiling and furniture silhouettes stay legible from across the avenue.
+          c.fillStyle = warm ? '#fff1c9' : '#e5f1fa';
+          c.fillRect(u + 8, v + 9, 42, 4);
+          c.fillRect(u + 13, v + 17, 26, 2);
+          c.fillStyle = warm ? '#504339' : '#354553';
+          c.fillRect(u + 7, v + 68, 49, 12);
+          const desk = u + 9 + rng() * 21;
+          c.fillRect(desk, v + 53, 28, 5);
+          c.fillRect(desk + 4, v + 58, 3, 10);
+          if (rng() > 0.45) {
+            c.fillRect(u + 42, v + 27, 11, 31);
+            c.fillStyle = warm ? '#d5b890' : '#b5ccd8';
+            c.fillRect(u + 44, v + 31, 7, 3);
+          }
         }
         const blinds = r > 0.43 ? Math.floor(rng() * 40 + 8) : 0;
         c.fillStyle = 'rgba(27,29,33,.30)';
@@ -133,7 +148,11 @@ function materials(G) {
     });
     add(name, tex, name === 'bakery-glass' ? 0.85 : name === 'tower-bay' ? 0.15 : 0.4);
   }
-  for (const style of ['terminal', 'hotel', 'office', 'warm']) add('windows-' + style, windowSkin(style), style === 'office' ? 0.52 : 0.3);
+  for (const style of ['terminal', 'hotel', 'office', 'warm', 'retail', 'tower']) {
+    const mat = add('windows-' + style, windowSkin(style), 0.3);
+    mat.color.setHex(0xe1e5e7);
+    mat.roughness = 0.46;
+  }
   for (const [key, label, bg, fg] of [
     ['terminal-sign', 'Port Authority Bus Terminal', '#263338', '#efeee5'],
     ['subway', 'Subway   42 St – Port Authority', '#15191b', '#faf9f4'],
@@ -184,6 +203,9 @@ function materials(G) {
       m.emissiveIntensity = night ? 1.04 : name === 'sunset' ? 0.72 : 0.66;
     }
     mats.get('bakery-glass').emissiveIntensity = night ? 1.45 : 1.1;
+    for (const style of ['terminal', 'hotel', 'office', 'warm', 'retail', 'tower']) {
+      mats.get('windows-' + style).emissiveIntensity = night ? (style === 'retail' ? 1.2 : style === 'office' || style === 'tower' ? 1.05 : 0.78) : name === 'sunset' ? 0.45 : 0.22;
+    }
   }, 'Port Authority floodlights');
   return mats;
 }
@@ -208,6 +230,25 @@ function cladding(batch, lot, y0, y1, skin, bay = 2.1, floor = 3.65) {
     const repeats =
       skin === 'tower-bay' ? [f.len / 4.7, (y1 - y0) / 5.35] : [f.len / (8 * bay), (y1 - y0) / (4 * floor)];
     f.faceD(skin, 0, 0, f.len, y0, y1, 1, [0, 0, ...repeats]);
+    if (skin === 'windows-office') {
+      for (let y = y0 + floor; y < y1 - 0.1; y += floor) {
+        f.box('silver', 0, f.len, y - 0.045, y + 0.045, 0, 0.13, 'klr');
+      }
+    }
+    if (skin === 'tower-bay') {
+      const sideIndex = sides.indexOf(side);
+      for (let y = y0; y + 5.35 < y1 + 0.2; y += 5.35) {
+        const floorIndex = Math.floor(y / 5.35);
+        for (let u = 0, bayIndex = 0; u + 4.7 < f.len + 0.2; u += 4.7, bayIndex++) {
+          for (let slot = 0; slot < 2; slot++) {
+            if ((floorIndex * 17 + bayIndex * 11 + sideIndex * 7 + slot * 13) % 11 > 3) continue;
+            const col = (floorIndex + bayIndex * 3 + slot) % 8, row = (floorIndex + sideIndex + slot) % 4;
+            const x = u + 0.9 + slot * 1.7;
+            f.faceD('windows-tower', 0.025, x, x + 1.08, y + 1.3, y + 3.05, 1, [col / 8, row / 4, (col + 1) / 8, (row + 1) / 4]);
+          }
+        }
+      }
+    }
   }
   worldFrame(batch).faceY('roof', y1, lot.minX, lot.maxX, lot.minZ, lot.maxZ, 1);
 }
@@ -233,7 +274,9 @@ function terminal(batch, lot) {
     for (let u = 0.4; u < len; u += 3.1) {
       const end = Math.min(len, u + 2.95);
       const bakery = front && u >= shop0 - 1 && u < shop1;
-      f.faceD(bakery ? 'bakery-glass' : 'windows-terminal', -0.54, u, end, 0.34, 3.84, 1, [0, 0, 1, 1]);
+      const column = Math.floor(u / 3.1) % 8, row = (Math.floor(u / 12.4) + sides.indexOf(side)) % 4;
+      const uv = bakery ? [0, 0, 1, 1] : [column / 8, row / 4, (column + 1) / 8, (row + 1) / 4];
+      f.faceD(bakery ? 'bakery-glass' : front ? 'windows-retail' : 'windows-terminal', -0.54, u, end, 0.34, 3.84, 1, uv);
       f.box('mullion', u, u + 0.11, 0.22, 4.22, -0.6, -0.38);
       f.box('mullion', u, end, 2.7, 2.78, -0.59, -0.37);
       if (bakery) f.box('brass', end - 0.23, end - 0.19, 1.0, 1.62, -0.38, -0.3);

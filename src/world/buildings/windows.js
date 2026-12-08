@@ -34,7 +34,9 @@ export function makeCardMaterial(uniforms) {
           vec3 lit = vC1.rgb * uBldLit.x * step(bh11(seed + 31.0), uBldLit.y); float kind = vC1.a;
           float isLit = step(0.001, lit.r + lit.g + lit.b);
           if (kind > 1.5) lit *= 0.55 + 0.45 * bh11(floor(uBldTime * 7.0) + seed);
-          alb = vec3(0.15, 0.17, 0.2); rough = 0.06; em = vec3(0.0); metal = 1.0;
+          // At night the dark glass should separate from occupied rooms instead of reflecting a flat blue sky.
+          alb = mix(vec3(0.15, 0.17, 0.2), vec3(0.065, 0.08, 0.105), smoothstep(0.75, 1.2, uBldLit.x));
+          rough = 0.06; em = vec3(0.0); metal = 1.0;
           vec3 d = normalize(vTV); d.z = max(d.z, 0.06);
           float ex = 0.6 + 1.6 * bh11(seed + 1.0);
           float D = 2.8 + 2.6 * bh11(seed + 2.0);
@@ -60,6 +62,8 @@ export function makeCardMaterial(uniforms) {
               float shelf = step(0.7, bh11(seed + 26.0)) * step(abs(q.x - bmax.x * 0.78), 0.32) * step(q.y, 1.65);
               a *= 1.0 - shelf * (0.22 + 0.45 * step(0.17, fract(q.y * 2.2)));
               tube += desk * step(0.55, bh11(seed + 27.0)) * 0.28;
+              float stripX = fract((q.x + seed * 0.13) / 1.55);
+              tube += step(abs(q.y - (bmax.y - bmin.y - 0.24)), 0.085) * step(0.13, stripX) * step(stripX, 0.84) * 1.45;
             }
             // furniture against the back wall: dark blocks of different heights (sofa, shelves, wardrobe, desks)
             float fc = floor(q.x / 0.85); float fh = bh11(seed + fc * 7.13) * 2.1 * step(0.42, bh11(seed + fc * 3.31));
@@ -78,7 +82,8 @@ export function makeCardMaterial(uniforms) {
           vec3 dl = hp - L; float fall = 1.7 / (1.0 + 0.5 * dot(dl, dl)) + 0.2;
           // the ceiling fitting itself: the hottest thing in a room seen from the street below
           if (kind < 0.5 && d.y > 0.0 && t >= tM.y - 1e-4 && t < tM.z - 1e-4) tube += smoothstep(0.34, 0.16, length(hp.xz - L.xz)) * 3.0;
-          vec3 room = (a * lit * fall + lit * tube * 1.6) * 3.4;
+          // Let the room fittings carry the light; broad wall fill washes out furniture and floor depth.
+          vec3 room = (a * lit * fall * 0.78 + lit * tube * 2.1) * 3.4;
           if (kind > 0.5 && kind < 1.5) room *= 0.88 + 0.24 * bh11(seed + 25.0);
           // blinds and curtains
           float bl = step(1.0 - min(blind, 0.88 + 0.1 * bh11(seed + 19.0)), uv.y);
@@ -121,7 +126,7 @@ export function makeCardMaterial(uniforms) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += cardEm;`);
   };
-  m.customProgramCacheKey = () => 'bld_window_card_v8';
+  m.customProgramCacheKey = () => 'bld_window_card_v10';
   return m;
 }
 

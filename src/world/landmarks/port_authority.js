@@ -55,10 +55,10 @@ function windowSkin(style) {
   const palette = {
     terminal: ['#393c41', '#5a5251', '#7b716b'],
     hotel: ['#455c6d', '#86929e', '#a78b84'],
-    office: ['#354e5e', '#708b9b', '#8b9fa8'],
+    office: ['#182833', '#314757', '#506373'],
     warm: ['#825e58', '#c0987e', '#b87866'],
     retail: ['#5a493e', '#ae8064', '#d9ae7c'],
-    tower: ['#354e5e', '#708b9b', '#8b9fa8'],
+    tower: ['#1c2b37', '#384d5d', '#5c7080'],
   }[style];
   const rng = makeRng(501 + style.charCodeAt(0));
   const tex = canvasTexture(512, 384, (c, w, h) => {
@@ -204,7 +204,7 @@ function materials(G) {
     }
     mats.get('bakery-glass').emissiveIntensity = night ? 1.45 : 1.1;
     for (const style of ['terminal', 'hotel', 'office', 'warm', 'retail', 'tower']) {
-      mats.get('windows-' + style).emissiveIntensity = night ? (style === 'retail' ? 1.3 : style === 'office' || style === 'tower' ? 1.45 : 0.85) : name === 'sunset' ? 0.45 : 0.22;
+      mats.get('windows-' + style).emissiveIntensity = night ? (style === 'retail' ? 1.3 : style === 'office' ? 1.05 : style === 'tower' ? 1.35 : 0.85) : name === 'sunset' ? 0.45 : 0.22;
     }
   }, 'Port Authority floodlights');
   return mats;
@@ -255,7 +255,7 @@ function cladding(batch, lot, y0, y1, skin, bay = 2.1, floor = 3.65) {
         const floorIndex = Math.floor(y / 5.35);
         for (let u = 0, bayIndex = 0; u + 4.7 < f.len + 0.2; u += 4.7, bayIndex++) {
           for (let slot = 0; slot < 2; slot++) {
-            if ((floorIndex * 17 + bayIndex * 11 + sideIndex * 7 + slot * 13) % 11 > 3) continue;
+            if ((floorIndex * 17 + bayIndex * 11 + sideIndex * 7 + slot * 13) % 11 > 5) continue;
             const col = (floorIndex + bayIndex * 3 + slot) % 8, row = (floorIndex + sideIndex + slot) % 4;
             const x = u + 0.9 + slot * 1.7;
             f.faceD('windows-tower', 0.025, x, x + 1.08, y + 1.3, y + 3.05, 1, [col / 8, row / 4, (col + 1) / 8, (row + 1) / 4]);

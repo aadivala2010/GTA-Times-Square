@@ -198,6 +198,14 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - `pnpm build` and `git diff --check`: passed. Browser, visual gameplay, and FPS tests remain omitted at the user's request.
 - Commit: `8c8fcf3` (pushed to `main`).
 
+### G7 — Citywide dry-night facade contrast
+
+- Reviewed the graphics approaches in `BrandeisPatrick/web-engine` and `mrdoob/slop-newyork` for readable building detail at street distance. Kept this game's renderer and existing assets; no mission or gameplay systems were changed.
+- Across the map, procedural near-building glass is darker at night, and occupied rooms have stronger ceiling fixtures and less flat wall fill. The existing distant skyline shader now dims unoccupied glass through a time-of-day uniform, retaining its simple instanced LOD and existing room lighting.
+- At W 42nd St, the existing landmark window atlas uses darker office and tower glass while keeping warm and cool occupied rooms. More of the McGraw-Hill tower's existing batched window slots are lit. No new texture, shadow-casting light, render pass, or internal resolution increase was added. Kofi and wet-weather code were not changed.
+- The recorded 1920×1080 low-quality baseline at W 42nd St remains pre-change: clear 27–28 FPS (1% low 24), rain with normal planar mirror 21 FPS (1% low 19), mirror disabled 27 FPS, mirror resolution halved 22 FPS. There is no post-change laptop FPS measurement; 30 FPS is not claimed.
+- `pnpm build` and `git diff --check`: passed. After the user asked to stop testing and get to coding, browser, visual, and FPS checks of the final change were omitted. Its final appearance and frame rate remain unverified.
+
 ### Remaining
 
-- User-run visual and FPS validation at W 42nd St remains. The low-quality mirror intentionally omits nonluminous facades and car bodies, so broad reflected silhouettes present on medium and higher tiers will not appear on low.
+- User-run visual and FPS validation across Times Square remains. The low-quality mirror intentionally omits nonluminous facades and car bodies, so broad reflected silhouettes present on medium and higher tiers will not appear on low.

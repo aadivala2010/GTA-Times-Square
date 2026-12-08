@@ -45,6 +45,7 @@ const FRAG = /* glsl */`
 ${COMMON}
 #include <fog_pars_fragment>
 uniform float uWinGain;
+uniform float uGlassDim;
 varying vec3 vW; varying vec3 vL; varying vec3 vNl; varying vec3 vN; varying vec3 vSc;
 varying vec4 vCol; varying vec4 vPar; varying vec4 vExt;
 
@@ -289,6 +290,8 @@ void main() {
       glassCol = mix(glassCol, albedo * light * 1.65, opening.y * .75);
       glassCol = mix(glassCol, albedo * light * 1.28, opening.z * .48);
     #endif
+    // Keep unoccupied glass dark throughout the distant city so lit rooms read as separate floors.
+    glassCol *= uGlassDim;
     col = mix(col, glassCol, win);
   } else if (style > 3.5 && style < 4.5) {
     // crown lit from below by floodlights

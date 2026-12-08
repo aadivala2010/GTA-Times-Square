@@ -44,6 +44,7 @@ export async function create(G) {
     uEnvP: { value: new THREE.Vector3(0, 1, 8) },
     uTime: { value: 0 },
     uWinGain: { value: Number(P.bdwin || 1.0) },
+    uGlassDim: { value: 1 },
     uLightGain: { value: Number(P.bdlights || 1.0) },
     uCarGain: { value: new THREE.Vector3(9.0, 4.2, Number(P.bdstreak ?? 0.4)) },   // head lamps, tail lamps, their reflections on the road
     uViewH: { value: 1080 },
@@ -181,6 +182,7 @@ export async function create(G) {
     G.tod?.on((p) => {
       const g = p.glow;
       U.uWinGain.value = win0 * g.skyline; U.uLightGain.value = light0 * g.skylineLamps;
+      U.uGlassDim.value = 1 - 0.38 * Math.max(0, Math.min(1, (g.skyline - 0.55) / 0.6));
       const k = g.skylineLamps > 0.001 ? g.skylineCars / g.skylineLamps : 0;
       U.uCarGain.value.set(car0.x * k, car0.y * k, car0.z);
       glow.material.uniforms.uGlow.value = glow0 * (p.sky.glow ?? 1); glow.visible = (p.sky.glow ?? 1) > 0.001;

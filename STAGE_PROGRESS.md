@@ -1,4 +1,17 @@
-# Manhattan Drive stage progress
+# Empire State of Crime stage progress
+
+## Rebrand — Empire State of Crime
+
+- Renamed the game from “GTA Times Square” to “Empire State of Crime” in every user-facing place: the browser tab (`index.html`), the level brand that sets `document.title` and the loading, title and pause artwork (`src/data/levels/times_square.js`), and the fallback title of the city level (`src/game/hud.js`). The package name is now `empire-state-of-crime`.
+- New title artwork from the owner’s `Empire State Crime Skyline Logo.png`, stored at `public/assets/ui/empire-state-of-crime-logo.png` (1536x1024, the size `brandImage()` declares). The old `times-square-title.webp` was removed and `CREDITS.md` updated to credit the new artwork.
+- New `public/favicon.ico` (16/32/48/64) cut from the “E” of EMPIRE in the new logo, replacing the Rockstar-style “R” icon; `index.html` now links it explicitly.
+- `README.md` retitled, and its clone URL corrected to the actual remote (`aadivala2010/GTA-Times-Square`).
+- The street-level name “Times Square” is kept everywhere it means the place (level id, districts, streets, the “Enter Times Square” button), because the game is still set there.
+- The title artwork is drawn on black, so the shipped PNG has that black keyed out to transparency (alpha taken from the brightest channel, which reproduces the artwork exactly over black) instead of leaving a black box over the scene. The owner’s original file is untouched at the repository root.
+- `pnpm build`: passed.
+- Headless Chrome (SwiftShader, 1280x720), four screenshots checked by eye: the loading screen, the Times Square title screen (logo floats over the street, no box), the pause menu (logo in the menu header) and the downtown title screen (the text fallback, which fits on two lines). `document.title` reads “Empire State of Crime” on the city, Times Square and downtown levels, and the logo image loads at its full 1536x1024.
+- One console error is present on every level in headless Chrome and predates this work: `[shader] Fragment shader is not compiled … 'partition' : Illegal use of reserved word`. It is a software-GL shader-name clash, not a branding regression, and was left alone.
+- The GitHub repository itself is still named `GTA-Times-Square`; renaming it is a separate, user-approved step.
 
 ## Controls
 

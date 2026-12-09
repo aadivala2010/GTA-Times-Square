@@ -11,7 +11,7 @@ The code's MIT licence does not cover these assets. The CC0 and OFL assets keep 
 ## Other assets
 
 - **Font** (`public/assets/ui/fonts/ChangaOne-Regular.ttf`): Changa One by Eduardo Tunni, under the SIL Open Font License 1.1 ([licence text](public/assets/ui/fonts/ChangaOne-OFL.txt)).
-- **Title artwork** (`public/assets/ui/times-square-title.webp`): made for this game, in the style of the Grand Theft Auto logo. Grand Theft Auto is a trademark of Take-Two Interactive.
+- **Title artwork** (`public/assets/ui/empire-state-of-crime-logo.png`): made for this game by the project owner. All rights reserved.
 
 The original asset inventory lists the source and licence for each item. The Port Authority photograph and campaign art have separate credits above.
 

@@ -1,6 +1,6 @@
-# GTA Times Square
+# Empire State of Crime
 
-An open-world driving and shooting game set in Times Square, New York, that runs in the browser. It is built with [three.js](https://threejs.org/).
+An open-world driving and shooting game set in Times Square and Midtown West, New York, that runs in the browser. It is built with [three.js](https://threejs.org/).
 
 ![Driving down 42nd Street](screenshots/driving.jpg)
 ![Times Square at night](screenshots/times-square-night.jpg)
@@ -11,7 +11,7 @@ An open-world driving and shooting game set in Times Square, New York, that runs
 You need [Node.js](https://nodejs.org/) 22.12 or later and [pnpm](https://pnpm.io/).
 
 ```bash
-git clone https://github.com/pattssun/GTA-Times-Square.git
+git clone https://github.com/aadivala2010/GTA-Times-Square.git
 cd GTA-Times-Square
 pnpm install
 pnpm dev

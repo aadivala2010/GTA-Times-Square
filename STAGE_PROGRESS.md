@@ -12,6 +12,7 @@
 - Headless Chrome (SwiftShader, 1280x720), four screenshots checked by eye: the loading screen, the Times Square title screen (logo floats over the street, no box), the pause menu (logo in the menu header) and the downtown title screen (the text fallback, which fits on two lines). `document.title` reads “Empire State of Crime” on the city, Times Square and downtown levels, and the logo image loads at its full 1536x1024.
 - One console error is present on every level in headless Chrome and predates this work: `[shader] Fragment shader is not compiled … 'partition' : Illegal use of reserved word`. It is a software-GL shader-name clash, not a branding regression, and was left alone.
 - The GitHub repository itself is still named `GTA-Times-Square`; renaming it is a separate, user-approved step.
+- Commit: `e74d820` (pushed to `main`).
 
 ## Controls
 

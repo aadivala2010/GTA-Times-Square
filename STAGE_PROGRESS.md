@@ -218,8 +218,11 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - Added Midtown Circuit as an optional free-roam mission. The pause menu starts or replays it; objectives and an amber radar marker guide a two-stop driving route. Free-roam combat, wanted levels, police, and arrests remain active.
 - Clean `main` checkout and baseline production build confirmed before editing. `pnpm build` and `git diff --check` passed after editing.
 - Browser test on `times_square_only` with placeholder art: started the mission from Settings, entered a car, saw the objective advance and the destination marker appear. A Node state-transition check passed completion, replay, and arrest failure. The full driving route was not completed in the browser.
-- Commit: pending (will record in M2).
+- Commit: `42ca7f5` (pushed to `main`).
 
 ### M2 — Second mission
 
-- Pending.
+- Added Heat Run: enter a car, drive to the marked 8th Avenue/46th Street point with two wanted stars, then lose the police. The pause menu also offers Abandon mission while a job is active.
+- `pnpm build` and `git diff --check`: passed. A Node state-transition check passed wanted activation, completion, abandonment, and failure after arrest.
+- Browser test on `times_square_only` with placeholder art: started Heat Run from Settings, entered a car, saw two wanted stars and the route marker, then abandoned the mission and returned to free roam. The full route and escape were not completed in the browser. The user then stopped further browser testing; the default-city browser check was not completed.
+- Commit: pending (hash will be recorded in the next progress update).

@@ -105,6 +105,7 @@ export function makePause(G, world) {
     // the QR code that connects a phone as the controller (src/phone/link.js; only where the dev server's relay is running)
     { id: 'phone', label: 'Phone controller', when: () => !!G.phone?.available, value: () => (G.phone.connected ? 'Connected' : G.phone.panel ? 'Scan the code' : 'Show the code'), act: () => G.phone.toggle() },
     ...world.missions.jobs.map((job) => ({ id: job.id, label: job.title, value: () => world.missions.active?.id === job.id ? 'In progress' : world.missions.completed.has(job.id) ? 'Replay mission' : world.missions.lastFailed === job.id ? 'Retry mission' : 'Start mission', act: () => { api.resume(); world.missions.start(job.id); } })),
+    { id: 'mission_abandon', label: 'Abandon mission', when: () => !!world.missions.active, act: () => { api.resume(); world.missions.abandon(); } },
     { id: 'restart', label: 'Restart', value: () => 'free roam', act: () => { api.restarting = true; world.session.restart(); } },
   ];
   let items = [], sel = 0, openedAt = 0, saved = { timeScale: 1, t: 0, filter: '' };

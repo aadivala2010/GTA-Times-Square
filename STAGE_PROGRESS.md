@@ -225,4 +225,4 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - Added Heat Run: enter a car, drive to the marked 8th Avenue/46th Street point with two wanted stars, then lose the police. The pause menu also offers Abandon mission while a job is active.
 - `pnpm build` and `git diff --check`: passed. A Node state-transition check passed wanted activation, completion, abandonment, and failure after arrest.
 - Browser test on `times_square_only` with placeholder art: started Heat Run from Settings, entered a car, saw two wanted stars and the route marker, then abandoned the mission and returned to free roam. The full route and escape were not completed in the browser. The user then stopped further browser testing; the default-city browser check was not completed.
-- Commit: pending (hash will be recorded in the next progress update).
+- Commit: `49ec4ce` (pushed to `main`).

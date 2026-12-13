@@ -356,10 +356,9 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
     uniform sampler2D tBase; uniform sampler2D tFx; uniform vec2 uInSize;
     void main() {
       vec2 p = vUv * uInSize - 0.5, f = fract( p ), b = ( floor( p ) + 0.5 ) / uInSize, it = 1.0 / uInSize;
-      vec4 s00 = texture2D( tFx, b ), s10 = texture2D( tFx, b + vec2( it.x, 0.0 ) ), s01 = texture2D( tFx, b + vec2( 0.0, it.y ) ), s11 = texture2D( tFx, b + it );
-      // a smoothstep weight instead of the linear one: the same four texels, steeper between them
+      // Hardware bilinear filtering reads the same four texels at this smoothstep-weighted position.
       vec2 g = f * f * ( 3.0 - 2.0 * f );
-      vec4 fx = max( mix( mix( s00, s10, g.x ), mix( s01, s11, g.x ), g.y ), 0.0 );
+      vec4 fx = max( texture2D( tFx, b + g * it ), 0.0 );
       vec3 c = texture2D( tBase, vUv ).rgb;
       gl_FragColor = vec4( fx.rgb + c * ( 1.0 - clamp( fx.a, 0.0, 1.0 ) ), 1.0 );
     }`, { tBase: { value: null }, tFx: { value: null }, uInSize: { value: new THREE.Vector2(4, 4) } });
@@ -369,7 +368,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
   // a disc and wash the road around it; a camera's veiling glare is far weaker than that.
   const LEVELS = 4;
   const down = [], up = [];
-  for (let i = 0; i < LEVELS; i++) { down.push(rt()); up.push(rt()); }
+  for (let i = 0; i < LEVELS; i++) { down.push(rt()); if (i < LEVELS - 1) up.push(rt()); }
   const downMat = mat(/* glsl */`
     uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uFirst; uniform float uThresh; uniform float uKnee;
     vec3 pre( vec3 c ) {
@@ -393,11 +392,16 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
   const upMat = mat(/* glsl */`
     uniform sampler2D tLow; uniform sampler2D tHigh; uniform vec2 uTexel; uniform float uWLow; uniform float uWHigh;
     void main() {
-      vec2 t = uTexel;
-      vec3 s = texture2D( tLow, vUv ).rgb * 4.0;
-      s += ( texture2D( tLow, vUv + vec2( t.x, 0.0 ) ).rgb + texture2D( tLow, vUv - vec2( t.x, 0.0 ) ).rgb + texture2D( tLow, vUv + vec2( 0.0, t.y ) ).rgb + texture2D( tLow, vUv - vec2( 0.0, t.y ) ).rgb ) * 2.0;
-      s += texture2D( tLow, vUv + t ).rgb + texture2D( tLow, vUv - t ).rgb + texture2D( tLow, vUv + vec2( t.x, - t.y ) ).rgb + texture2D( tLow, vUv + vec2( - t.x, t.y ) ).rgb;
-      gl_FragColor = vec4( texture2D( tHigh, vUv ).rgb * uWHigh + s * ( uWLow / 16.0 ), 1.0 );
+      vec2 t = uTexel, p = vUv / t - 0.5, f = fract( p );
+      vec2 base = ( floor( p ) + 0.5 ) * t;
+      vec2 L = 3.0 - 2.0 * f, R = 1.0 + 2.0 * f;
+      vec2 lo = base - t * ( 1.0 - f ) / L;
+      vec2 hi = base + t * ( 1.0 + f / R );
+      vec2 k = 0.25 * R;
+      vec3 a = mix( texture2D( tLow, vec2( lo.x, lo.y ) ).rgb, texture2D( tLow, vec2( hi.x, lo.y ) ).rgb, k.x );
+      vec3 b = mix( texture2D( tLow, vec2( lo.x, hi.y ) ).rgb, texture2D( tLow, vec2( hi.x, hi.y ) ).rgb, k.x );
+      vec3 s = mix( a, b, k.y );
+      gl_FragColor = vec4( texture2D( tHigh, vUv ).rgb * uWHigh + s * uWLow, 1.0 );
     }`, { tLow: { value: null }, tHigh: { value: null }, uTexel: { value: new THREE.Vector2() }, uWLow: { value: 1 }, uWHigh: { value: 1 } });
   const BLOOM_W = [0.46, 0.30, 0.16, 0.08];
 
@@ -529,7 +533,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
   // three's SMAA shaders and lookup textures, driven by this chain's own full-screen triangle.
   const smaaOn = P.smaa !== '0';
   const smaa = smaaOn ? new SMAAPass() : null;
-  const ldrB = rt(THREE.UnsignedByteType);
+  const ldrB = smaa ? rt(THREE.UnsignedByteType) : null;
   let smaaEdges = null, smaaWeights = null;
   if (smaa) {
     const o = { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
@@ -561,13 +565,15 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
         c = clamp( ( rgbM + ( sN + sS + sE + sW ) * wgt ) / ( 1.0 + 4.0 * wgt ), mn, mx );
       }
       // fine film grain, strongest in the mid-shadows, plus sub-LSB dither against banding
-      vec2 gp = gl_FragCoord.xy + uSeed * vec2( 37.0, 17.0 );
-      float n = fract( sin( dot( gp, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) + fract( sin( dot( gp, vec2( 39.346, 11.135 ) ) ) * 24634.6345 ) - 1.0;
-      // a second, two-pixel grain: sensor noise has some size, and the single-pixel layer alone averages away when the frame is scaled down
-      vec2 gq = floor( gl_FragCoord.xy * 0.5 ) + uSeed * vec2( 13.0, 53.0 );
-      n = n * 0.7 + ( fract( sin( dot( gq, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) + fract( sin( dot( gq, vec2( 39.346, 11.135 ) ) ) * 24634.6345 ) - 1.0 ) * 0.7;
-      float l = luma( c );
-      c += n * uGrain * ( 0.35 + 0.65 * ( 1.0 - l ) ) * smoothstep( 0.0, 0.06, l + 0.02 );
+      if ( uGrain != 0.0 ) {
+        vec2 gp = gl_FragCoord.xy + uSeed * vec2( 37.0, 17.0 );
+        float n = fract( sin( dot( gp, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) + fract( sin( dot( gp, vec2( 39.346, 11.135 ) ) ) * 24634.6345 ) - 1.0;
+        // A second, two-pixel frequency retains grain when the picture is scaled down.
+        vec2 gq = floor( gl_FragCoord.xy * 0.5 ) + uSeed * vec2( 13.0, 53.0 );
+        n = n * 0.7 + ( fract( sin( dot( gq, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) + fract( sin( dot( gq, vec2( 39.346, 11.135 ) ) ) * 24634.6345 ) - 1.0 ) * 0.7;
+        float l = luma( c );
+        c += n * uGrain * ( 0.35 + 0.65 * ( 1.0 - l ) ) * smoothstep( 0.0, 0.06, l + 0.02 );
+      }
       gl_FragColor = vec4( c, 1.0 );
     }`, { tSrc: { value: ldr.texture }, uTexel: { value: new THREE.Vector2() }, uGrain: { value: Number(P.grain ?? 0) }, uSeed: { value: 0 }, uSharp: { value: Number(P.sharp ?? 0.8) } });
 
@@ -583,7 +589,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
       gl_FragColor = vec4( c, 1.0 );
     }`, { ...shared, tSrc: { value: null }, uMode: { value: 0 }, uGain: { value: 1 } });
 
-  let W = 4, H = 4, IW = 4, IH = 4, upscaled = false, stillFor = 0;
+  let W = 4, H = 4, IW = 4, IH = 4, upscaled = false, stillFor = 0, fxW = 4, fxH = 4;
   const lastMW = new Float32Array(16);
   // 1.0: only what is already past paper white blooms (lamps, lenses, signs, hot reflections). Lower than
   // that and the lit road in front of a car blooms as a whole and turns into a white sheet.
@@ -612,14 +618,17 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
       if (P.sharp === undefined) finalMat.uniforms.uSharp.value = upscaled ? Number(P.upsharp ?? 0.6) : 0.8 - 0.4 * hi;
       if (P.grain === undefined) finalMat.uniforms.uGrain.value = 0;
       const ihw = Math.max(2, iw >> 1), ihh = Math.max(2, ih >> 1), hw = Math.max(2, w >> 1), hh = Math.max(2, h >> 1);
-      aoA.setSize(ihw, ihh); aoB.setSize(ihw, ihh);
-      raysRT.setSize(Math.max(2, iw >> 2), Math.max(2, ih >> 2));
+      if (q.ao && P.ao !== '0') { aoA.setSize(ihw, ihh); aoB.setSize(ihw, ihh); }
+      if ((q.volumetric && P.rays !== '0') || P.view === 'rays') raysRT.setSize(Math.max(2, iw >> 2), Math.max(2, ih >> 2));
       hdrA.setSize(iw, ih); ldr.setSize(w, h);
-      fxOut.setSize(w, h); fxMat.uniforms.uInSize.value.set(iw, ih);
+      fxMat.uniforms.uInSize.value.set(iw, ih);
       if (taaOn || upscaled) { histA.setSize(w, h); histB.setSize(w, h); histValid = false; taaMat.uniforms.uTexel.value.set(1 / w, 1 / h); }
       if (smaa) { ldrB.setSize(w, h); smaaEdges.setSize(w, h); smaaWeights.setSize(w, h); for (const m of [smaa._materialEdges, smaa._materialWeights, smaa._materialBlend]) m.uniforms.resolution.value.set(1 / w, 1 / h); }
       let bw = hw, bh = hh;
-      for (let i = 0; i < LEVELS; i++) { down[i].setSize(bw, bh); up[i].setSize(bw, bh); bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); }
+      if ((q.bloom && P.bloom !== '0') || P.view === 'bloom') for (let i = 0; i < LEVELS; i++) {
+        down[i].setSize(bw, bh); if (i < up.length) up[i].setSize(bw, bh);
+        bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1);
+      }
       aoMat.uniforms.uTexel.value.set(1 / ihw, 1 / ihh);
       combineMat.uniforms.uAOTexel.value.set(1 / ihw, 1 / ihh);
       combineMat.uniforms.uRaysTexel.value.set(1 / (iw >> 2), 1 / (ih >> 2));
@@ -708,6 +717,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
         prevVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); prevPos.copy(camera.position);
       }
       if (fxTex && !view) {
+        if (fxW !== W || fxH !== H) { fxOut.setSize(W, H); fxW = W; fxH = H; }
         fxMat.uniforms.tBase.value = lit.texture; fxMat.uniforms.tFx.value = fxTex;
         draw(fxMat, fxOut); lit = fxOut;
       }

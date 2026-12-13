@@ -231,6 +231,13 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 
 - Resolved `?igfx=0` or `?igfx=1` once at boot in the existing game context. The default is improved; subsequent visual tuning will use this setting. The toggle changes no gameplay or quality tier settings.
 - Baseline and checkpoint `pnpm build` passed; static checks passed. Browser, visual, gameplay and FPS testing omitted at the user's request. WebGL shader compilation and laptop performance remain unverified.
+- Commit: `009c3af` (pushed to `main`).
+
+### G9 — Post-processing work and allocations
+
+- Disabled grain skips its hash calculations. Transient compositing uses one hardware-filtered read instead of four; bloom upsampling uses four phase-aware filtered reads instead of nine. A CPU comparison across fractional positions, edge clamping and odd/even target sizes matched the former tent filter within floating-point error.
+- AO and rays targets stay at placeholder size when unavailable. The SMAA output is not created when SMAA is disabled, bloom targets stay small when bloom is disabled, the unused fourth bloom upsample target was removed, and the transient output grows only when effects are drawn. Render-target changes do not add full-screen draws or alter the Low resolution.
+- `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted at the user's request; WebGL shader compilation and laptop performance remain unverified.
 
 ## Missions restored
 

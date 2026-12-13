@@ -223,7 +223,13 @@ export async function createBillboards(G) {
   const uTime = { value: 0 }, uDyn = { value: G.params.screenanim === '0' ? 0 : 1 }, uBias = Number(G.params.bbbias) > 0 ? { value: Number(G.params.bbbias) } : (G.render && G.render.mipScale) || { value: 1 }, ledU = { uWash: { value: new THREE.Vector3() }, uPitch: { value: Number(G.params.ledpitch) > 0 ? Number(G.params.ledpitch) : 0.02 }, uMirror: { value: 1 }, uSat: { value: 1 } };
   const mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }); mat.name = 'billboard_screens';
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, ledU); sh.uniforms.uTime = uTime; sh.uniforms.uDyn = uDyn; sh.uniforms.uBias = uBias; sh.uniforms.uFar = { value: G.params.farscreens === '0' ? 0 : 1 }; sh.uniforms.uTick = { value: G.params.bbtick !== undefined ? Number(G.params.bbtick) : 1 };   // (?bbtick=0: distant tickers run as near ones) sh.uniforms.uKill = { value: new THREE.Vector3(...[1, 2, 3].map((k) => String(G.params.bbkill || '').includes(k) ? 1 : 0)) };   // (debug: ?bbkill=1 modes off, 2 tickers still, 3 no cuts) sh.uniforms.uDigits = { value: cellOf(SP.digits) }; sh.uniforms.uTake = { value: cellOf(SP.take) };   // (one picture's cell; the second sits beside it)
+    Object.assign(sh.uniforms, ledU);
+    sh.uniforms.uTime = uTime; sh.uniforms.uDyn = uDyn; sh.uniforms.uBias = uBias;
+    sh.uniforms.uFar = { value: G.params.farscreens === '0' ? 0 : 1 };
+    sh.uniforms.uTick = { value: G.params.bbtick !== undefined ? Number(G.params.bbtick) : 1 }; // ?bbtick=0: distant tickers run as near ones
+    sh.uniforms.uKill = { value: new THREE.Vector3(...[1, 2, 3].map((k) => String(G.params.bbkill || '').includes(k) ? 1 : 0)) };
+    sh.uniforms.uDigits = { value: cellOf(SP.digits) };
+    sh.uniforms.uTake = { value: cellOf(SP.take) }; // The second takeover picture sits beside this cell.
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + LED_VERT_PARS + 'attribute vec4 aCell; attribute vec4 aAnim; attribute vec4 aFx; varying vec4 vCell; varying vec4 vAnim; varying vec4 vFx; varying vec2 vLuv; varying float vWz;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvCell = aCell; vAnim = aAnim; vFx = aFx; vLuv = uv; vWz = position.z;' + LED_VERT);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + LED_FRAG_PARS + 'uniform float uTime; uniform float uDyn; uniform float uBias; uniform vec3 uKill; uniform float uTick; uniform float uFar; uniform vec4 uDigits; uniform vec4 uTake; varying vec4 vCell; varying vec4 vAnim; varying vec4 vFx; varying vec2 vLuv; varying float vWz;')
@@ -235,7 +241,11 @@ export async function createBillboards(G) {
         // stops, and its cuts become a crossfade over the last quarter of the advert's time (a second or more), so a far sign
         // never flashes between slides of different brightness. (?farscreens=0: as near ones)
         float bbFoot0 = max(length(bbDx), length(bbDy)) * 4096.0 / uBias, bbFar = uFar * smoothstep(0.7, 1.4, bbFoot0);
+        #ifdef BB_IMPROVED
+        bbDx *= 1.0 + 0.75 * bbFar; bbDy *= 1.0 + 0.75 * bbFar;
+        #else
         bbDx *= 1.0 + bbFar; bbDy *= 1.0 + bbFar;
+        #endif
         #define BB_TEX(frame, l) textureGrad(map, vec2(vCell.x + ((frame) + clamp((l).x, 0.002, 0.998)) * vCell.z, vCell.y + clamp((l).y, 0.004, 0.996) * vCell.w), bbDx, bbDy)
         vec4 bbC;
         if (uDyn < 0.5) bbC = BB_TEX(0.0, vLuv);                      // animation off: the first advert, still
@@ -256,7 +266,7 @@ export async function createBillboards(G) {
           // A ticker's dot-matrix text running past the pixel grid strobes once its dots are about a pixel apart (beyond about
           // 30 m at 1728x1117 x2; the measure is texels per pixel, so it follows the resolution): from there it fades to the same text standing still, by how small it is on screen (a fade, not a stop, so the
           // run never jumps), and a distant ticker reads as a lit band with a headline on it.
-          if (vAnim.x != 0.0) { float bbFoot = max(length(bbDx), length(bbDy)) * 4096.0 / uBias, bbW = uTick * smoothstep(0.35, 0.7, bbFoot); if (bbW > 0.0) bbC = mix(bbC, BB_TEX(bbFi, vLuv), bbW); }
+          if (vAnim.x != 0.0) { float bbFoot = bbFoot0 * (1.0 + bbFar), bbW = uTick * smoothstep(0.35, 0.7, bbFoot); if (bbW > 0.0) bbC = mix(bbC, BB_TEX(bbFi, vLuv), bbW); }
           if (bbIn < 1.0) {
             float e = bbSeed < 0.5 ? vLuv.x : 1.0 - vLuv.x;                                          // the edge it comes in from
             if (e > bbIn) bbC = vec4(BB_TEX(bbFi, vec2(bbSeed < 0.5 ? 0.004 : 0.996, 0.5)).rgb * 0.3, 1.0);   // (its edge colour, dimmed: a white edge pixel must not become a white panel)
@@ -300,8 +310,8 @@ export async function createBillboards(G) {
         vec4 sampledDiffuseColor = bbC;
         diffuseColor *= sampledDiffuseColor;`);
   };
-  if (LED(G)) mat.defines = { BB_LED: '' };
-  mat.customProgramCacheKey = () => 'runoff-billboards-3' + (LED(G) ? 'led' : '');
+  mat.defines = { ...(LED(G) ? { BB_LED: '' } : {}), ...(G.improvedGraphics ? { BB_IMPROVED: '' } : {}) };
+  mat.customProgramCacheKey = () => 'runoff-billboards-4' + (LED(G) ? 'led' : '') + (G.improvedGraphics ? '-igfx1' : '-igfx0');
   // The wet road mirrors what a screen emits, not what the eye makes of it: the light sensor holds the picture
   // under paper white for the eye (led.js), but a lit LED wall is still the brightest thing in the street, and
   // its reflection in wet asphalt is what carries its colour down onto the road. So in the mirror pass the

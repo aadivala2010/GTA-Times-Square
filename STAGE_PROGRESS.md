@@ -259,6 +259,12 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - Nearby window cards retain glass, blinds and bars while skipping ray-box room calculations for unlit panes. Derivatives are evaluated outside the lit branch, and the ceiling-light falloff uses a defined smoothstep. Nearby and distant rooms use the existing upscaler ratio to retain selected fine detail; distant average-emission blending and silhouettes retain their original footprint.
 - Existing colored shop-interior batches have stronger shelf, floor and entrance-return shading while lamp boxes retain their prior values. The existing 512×384 Port Authority atlas gains frame, corner and furniture contact shading at creation without changing room selection or adding a texture.
 - No new meshes, lights, full-screen passes, building ranges or atlas dimensions. Uncolored exterior recesses and awnings keep their current material and geometric shading to avoid citywide color buffers. `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted; shader compilation and laptop performance remain unverified.
+- Commit: `c496e74` (pushed to `main`).
+
+### G13 — Billboard readability and uniform repair
+
+- Repaired the inline JavaScript comment that swallowed the `uKill`, `uDigits` and `uTake` uniform assignments. Improved mode reduces the far-sign prefilter multiplier from `1 + bbFar` to `1 + 0.75 × bbFar`; ticker stabilization keeps its prior threshold. Existing artwork, light spill, bloom and LED behavior remain.
+- `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted; WebGL compilation and appearance remain unverified.
 
 ## Missions restored
 

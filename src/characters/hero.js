@@ -47,7 +47,7 @@ export async function loadHeroes(keys = ['kofi'], opts = {}) {
         if (!geo.attributes.normal) geo.computeVertexNormals();
         lods[m[3] ? +m[3] : 0][m[2]] = geo;
       });
-      const mats = heroMaterials(T, k, info);
+      const mats = heroMaterials(T, k, info, !!opts.improvedGraphics);
       if (surface) {
         attachLeadSurface(surface, lods);
         finishLeadMaterials(mats);

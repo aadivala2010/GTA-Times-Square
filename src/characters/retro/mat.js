@@ -38,12 +38,12 @@ const SHADER = {
 };
 
 // map: the atlas texture (or null for the flat-colour version the far crowd uses: vertex colours instead)
-export function retroMaterial(map, { name = 'ch_retro', spec = 0.05, side = THREE.FrontSide, crisp = true } = {}) {
-  const m = new THREE.MeshStandardMaterial({ map, vertexColors: !map, roughness: 0.92, metalness: 0, side, envMapIntensity: 1 });
+export function retroMaterial(map, { name = 'ch_retro', spec = 0.05, roughness = 0.92, lightSat = 0.5, side = THREE.FrontSide, crisp = true } = {}) {
+  const m = new THREE.MeshStandardMaterial({ map, vertexColors: !map, roughness, metalness: 0, side, envMapIntensity: 1 });
   m.name = name;
   const texSize = map ? map.userData.texSize || map.image.width : 1;
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uChFill = CH_FILL; sh.uniforms.uRtTex = { value: texSize }; sh.uniforms.uRtSpec = { value: spec }; sh.uniforms.uRtSat = { value: 0.5 };
+    sh.uniforms.uChFill = CH_FILL; sh.uniforms.uRtTex = { value: texSize }; sh.uniforms.uRtSpec = { value: spec }; sh.uniforms.uRtSat = { value: lightSat };
     sh.uniforms.uRtMip = MIP;
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uChFill;\nuniform float uRtTex;\nuniform float uRtSpec;\nuniform float uRtSat;\nuniform float uRtMip;\nvoid main() {')
       .replace('#include <map_fragment>', crisp ? SHADER.map : '#include <map_fragment>').replace('#include <aomap_fragment>', SHADER.light);

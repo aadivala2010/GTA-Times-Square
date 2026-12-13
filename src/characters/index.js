@@ -50,7 +50,7 @@ export async function create(G) {
   const ps2 = G.params && G.params.chars === 'retro' ? new Map() : await loadPs2();
   const PS2KEY = { player: 'kofi' };
   // the lead at modern detail (hero.js), unless ?leads=ps2 (or ?chars=retro) asks for the retro one
-  const heroes = G.params && (G.params.leads === 'ps2' || G.params.chars === 'retro') ? new Map() : await loadHeroes();
+  const heroes = G.params && (G.params.leads === 'ps2' || G.params.chars === 'retro') ? new Map() : await loadHeroes(['kofi'], { improvedGraphics: G.improvedGraphics });
   const heroOf = (kind) => heroes.get(HERO_KEYS[kind]) || null;
 
   // one geometry, one painted atlas and one material per person (per pedestrian variant), made on first use
@@ -59,7 +59,8 @@ export async function create(G) {
     const p = !m && ps2.get(PS2KEY[key] || key);
     if (p) {   // Blender-built: everybody's hands but the lead's are posed once (the lead's fingers animate)
       const geo = spec.lead ? p.geometry : bakeFingers(p.geometry, spec.handL || 'relaxed', spec.handR || 'relaxed');
-      m = { geometry: geo, tris: p.tris, texture: p.texture, mat: retroMaterial(p.texture, { name: 'ch_ps2_' + key, crisp: false }), spec, ps2: true }; cache.set(key, m);
+      const improvedPed = G.improvedGraphics && /^ped\d+$/.test(key);
+      m = { geometry: geo, tris: p.tris, texture: p.texture, mat: retroMaterial(p.texture, { name: 'ch_ps2_' + key, crisp: false, ...(improvedPed ? { roughness: 0.83, spec: 0.12, lightSat: 0.62 } : {}) }), spec, ps2: true }; cache.set(key, m);
     }
     if (!m) { const b = buildPerson(spec, { quality, tex }), t = b.atlas.texture(); m = { geometry: b.geometry, tris: b.tris, texture: t, mat: retroMaterial(t, { name: 'ch_retro_' + key }), spec }; cache.set(key, m); }
     return m;

@@ -278,6 +278,13 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - Improved paint, glass, tint and clear-lens shaders use the existing live ground wetness uniform. Dry weather exits the droplet shader before noise evaluation; nearby bead coverage and normal offsets fade with wetness. Bead calculations stop at their existing distance bands, while broad water distortion still fades through 30 metres. Object-space mapping and the shared reflection probe are unchanged.
 - High-frequency paint flakes are evaluated only within 5 metres when the material has flake, with a smaller normal offset. The built and optional Meshy vehicle material paths share the wetness binding; `?igfx=0` retains the original surface behavior.
 - `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted at the user's request; WebGL shader compilation and appearance remain unverified.
+- Commit: `3bf0bf5` (pushed to `main`).
+
+### G16 — Character and pedestrian materials
+
+- The active Kofi hero keeps his geometry, textures, skin lighting, hair, eyes and animation. Improved mode reduces skin normal strength from 1.25 to 1.15 and non-leather clothing fill from 1.12 to 1.05; leather and the baseline mode retain their previous settings.
+- Blender-built `pedN` materials alone use 0.83 roughness, 0.12 specular multiplier and 0.62 direct-light saturation. The far crowd, props, first-person arms, procedural fallbacks and other characters retain the retro defaults. Material and geometry caches and all distance limits are unchanged.
+- `pnpm build`, `node --check`, `git diff --check`, and static material assertions passed. Browser, visual, gameplay and FPS tests omitted at the user's request; the remaining low-poly pedestrian geometry is a separate asset-production limitation.
 
 ## Missions restored
 

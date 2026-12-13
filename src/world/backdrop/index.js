@@ -43,6 +43,7 @@ export async function create(G) {
     uEnv: { value: null },
     uEnvP: { value: new THREE.Vector3(0, 1, 8) },
     uTime: { value: 0 },
+    uDetailScale: G.render?.mipScale || { value: 1 },
     uWinGain: { value: Number(P.bdwin || 1.0) },
     uGlassDim: { value: 1 },
     uLightGain: { value: Number(P.bdlights || 1.0) },
@@ -68,7 +69,7 @@ export async function create(G) {
   city.boxes.forEach((b, i) => { b._d = out(b); b._i = i; });
   city.boxes.sort((a, b) => a._d - b._d || a._i - b._i);
   const n = city.boxes.length;
-  const facadeMat = makeFacadeMaterial(U, sceneFog);
+  const facadeMat = makeFacadeMaterial(U, sceneFog, false, G.improvedGraphics);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3(), scl = new THREE.Vector3();
   const boxMesh = (list, geo = makeUnitBox(), material = facadeMat) => {
     const n = list.length;
@@ -101,7 +102,7 @@ export async function create(G) {
       uTowerSkyGain:sky?.uIntensity ?? {value:0}, uTowerOvercast:sky?.uMap2 ?? {value:null},
       uTowerRot2:sky?.uRot2 ?? {value:0}, uTowerFlip2:sky?.uFlipV2 ?? {value:0},
       uTowerCloud:sky?.uMix ?? {value:0}, uTowerOvercastGain:sky?.uK2 ?? {value:1}};
-    const towers = boxMesh(upperWalls, makeUnitBox(), makeFacadeMaterial(towerUniforms, sceneFog, true));
+    const towers = boxMesh(upperWalls, makeUnitBox(), makeFacadeMaterial(towerUniforms, sceneFog, true, G.improvedGraphics));
     towers.name = 'times_square_tower_walls';
     towers.renderOrder = -12;
     group.add(towers);

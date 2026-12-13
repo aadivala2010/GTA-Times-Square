@@ -69,20 +69,23 @@ export function makeGround(ctx) {
     }
   }
   function ibox(F, u0, u1, y0, y1, d0, d1, uvSide, uvFront, T, k = 1) {
-    F.faceU('@int', u0, y0, y1, d0, d1, -1, uvSide); F.tint('@int', T[0] * k * 0.6, T[1] * k * 0.6, T[2] * k * 0.6, T[0] * k, T[1] * k, T[2] * k);
-    F.faceU('@int', u1, y0, y1, d0, d1, 1, uvSide); F.tint('@int', T[0] * k * 0.6, T[1] * k * 0.6, T[2] * k * 0.6, T[0] * k, T[1] * k, T[2] * k);
-    F.faceD('@int', d1, u0, u1, y0, y1, 1, uvFront); F.tint('@int', T[0] * k * 0.5, T[1] * k * 0.5, T[2] * k * 0.5, T[0] * k * 0.85, T[1] * k * 0.85, T[2] * k * 0.85);
+    const shelfShade = G.improvedGraphics && uvFront !== I.lamp;
+    const sideLow = shelfShade ? 0.55 : 0.6, frontLow = shelfShade ? 0.45 : 0.5, frontHigh = shelfShade ? 0.87 : 0.85;
+    F.faceU('@int', u0, y0, y1, d0, d1, -1, uvSide); F.tint('@int', T[0] * k * sideLow, T[1] * k * sideLow, T[2] * k * sideLow, T[0] * k, T[1] * k, T[2] * k);
+    F.faceU('@int', u1, y0, y1, d0, d1, 1, uvSide); F.tint('@int', T[0] * k * sideLow, T[1] * k * sideLow, T[2] * k * sideLow, T[0] * k, T[1] * k, T[2] * k);
+    F.faceD('@int', d1, u0, u1, y0, y1, 1, uvFront); F.tint('@int', T[0] * k * frontLow, T[1] * k * frontLow, T[2] * k * frontLow, T[0] * k * frontHigh, T[1] * k * frontHigh, T[2] * k * frontHigh);
     F.faceY('@int', y1, u0, u1, d0, d1, 1, I.wall); F.tint('@int', T[0] * k * 0.5, T[1] * k * 0.5, T[2] * k * 0.5);
   }
   function room(F, a, b, depth, th, k, o = {}) {
     const gy = F.gy, ceil = 3.55, dn = -0.27, df = -depth, T = th.T.map((v) => v * k);
     { const bk = o.back || th.back, c = I.backs[bk], tw = bk === 'lobby' ? b - a : 6.4;
       for (let u = a; u < b - 0.01; u += tw) { const u1 = Math.min(b, u + tw), f = (u1 - u) / tw; F.faceD('@int', df, u, u1, gy, ceil, 1, [c[0], c[1], c[0] + (c[2] - c[0]) * f, c[3]]); F.tint('@int', T[0] * 0.9, T[1] * 0.86, T[2] * 0.78, T[0] * 1.16, T[1] * 1.1, T[2] * 0.98); } }
-    tiles(F, gy + 0.006, a, b, dn, df, I.floors[th.floor], 1, T.map((v) => v * 0.42), T.map((v) => v * 0.8));
+    tiles(F, gy + 0.006, a, b, dn, df, I.floors[th.floor], 1, T.map((v) => v * (G.improvedGraphics ? 0.38 : 0.42)), T.map((v) => v * (G.improvedGraphics ? 0.86 : 0.8)));
     tiles(F, ceil, a, b, dn, df, I.ceils[th.ceil], -1, T.map((v) => v * 1.0), T.map((v) => v * 1.0));
     const sideC = th.gondola || th.back === 'pawn' || th.back === 'books' || th.back === 'pharmacy' || th.back === 'lobby' || th.back === 'generic' ? I.backs[th.back === 'fridge' ? 'market' : th.back] : I.wall, sf = Math.min(1, (depth - 0.27) / 6.4), sUv = [sideC[0], sideC[1], sideC[0] + (sideC[2] - sideC[0]) * sf, sideC[3]];
-    if (!o.openL) { F.faceU('@int', a, gy, ceil, df, dn, 1, sUv); F.tint('@int', T[0] * 0.55, T[1] * 0.55, T[2] * 0.55, T[0] * 0.9, T[1] * 0.9, T[2] * 0.9); }
-    if (!o.openR) { F.faceU('@int', b, gy, ceil, df, dn, -1, sUv); F.tint('@int', T[0] * 0.55, T[1] * 0.55, T[2] * 0.55, T[0] * 0.9, T[1] * 0.9, T[2] * 0.9); }
+    const returnLow = G.improvedGraphics ? 0.50 : 0.55, returnHigh = G.improvedGraphics ? 0.88 : 0.9;
+    if (!o.openL) { F.faceU('@int', a, gy, ceil, df, dn, 1, sUv); F.tint('@int', T[0] * returnLow, T[1] * returnLow, T[2] * returnLow, T[0] * returnHigh, T[1] * returnHigh, T[2] * returnHigh); }
+    if (!o.openR) { F.faceU('@int', b, gy, ceil, df, dn, -1, sUv); F.tint('@int', T[0] * returnLow, T[1] * returnLow, T[2] * returnLow, T[0] * returnHigh, T[1] * returnHigh, T[2] * returnHigh); }
     // header above the glass line, so the room is closed behind the fascia
     F.faceD('@int', dn, a, b, TOP, ceil, -1, I.dark); F.tint('@int', 0.3, 0.3, 0.3);
     // light fittings hanging under the ceiling: the bright lines you always see through a shop window

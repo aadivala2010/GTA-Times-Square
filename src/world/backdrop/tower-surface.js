@@ -67,7 +67,11 @@ vec3 officeRooms(vec2 cell,vec2 uv,vec2 fw,vec2 lo,vec2 hi,vec2 sight,float seed
   float interior=mix(.28,.95,ceiling)*divider*(.76+.24*jamb);
   float blindFace=.30+.13*front.y;
   float detail=mix(blindFace,interior,openShade)*(.74+.25*bay);
-  float resolve=1.0-smoothstep(.22,1.0,max(fw.x,fw.y));
+  #ifdef BD_IMPROVED
+    float resolve=1.0-smoothstep(.22,1.0,max(fw.x,fw.y)*mix(1.0,uDetailScale,0.5));
+  #else
+    float resolve=1.0-smoothstep(.22,1.0,max(fw.x,fw.y));
+  #endif
   float temp=h21(vec2(stack+face,floor(floorId*.5)+seed*2.1));
   vec3 warm=profile==3.0 ? vec3(1.0,.61,.32) : vec3(1.0,.78,.55);
   vec3 lamp=mix(warm,vec3(.75,.86,1.0),smoothstep(.43,.76,temp));

@@ -18,7 +18,7 @@ const FACES = ['S', 'E', 'N', 'W'];
 
 export async function create(G) {
   const group = new THREE.Group(); group.name = 'buildings';
-  const level = G.level, uniforms = { uTime: { value: 0 }, uLit: { value: new THREE.Vector2(1, 1) } };
+  const level = G.level, uniforms = { uTime: { value: 0 }, uLit: { value: new THREE.Vector2(1, 1) }, uDetailScale: G.render?.mipScale || { value: 1 } };
   G.tod?.on((p) => uniforms.uLit.value.set(p.glow.windows, p.glow.windowsOn), 'building windows');
   // One batch for the whole level: the lots ring the camera, so splitting them buys no culling and doubles the draw calls.
   const bCore = new Batch(), bOuter = bCore;
@@ -115,7 +115,7 @@ export async function create(G) {
   makeExtras({ G, B: bCore, r: G.rng.fork('bld_advert'), atl, state }).wallAdvert(advertCandidates);
 
   // ---- materials -----------------------------------------------------------------------------
-  const cardMat = makeCardMaterial(uniforms);
+  const cardMat = makeCardMaterial(uniforms, G.improvedGraphics);
   G.tod?.on((p) => { cardMat.envMapIntensity = p.glassSky ?? 1; }, 'window glass');
   const special = atl.materials;
   function resolve(key) {

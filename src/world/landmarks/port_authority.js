@@ -51,7 +51,7 @@ function textSign(text, bg, fg) {
   });
 }
 
-function windowSkin(style) {
+function windowSkin(style, improved = false) {
   const palette = {
     terminal: ['#393c41', '#5a5251', '#7b716b'],
     hotel: ['#455c6d', '#86929e', '#a78b84'],
@@ -84,6 +84,16 @@ function windowSkin(style) {
           room.addColorStop(1, warm ? '#695d55' : '#4a5b68');
           c.fillStyle = room;
           c.fillRect(u + 4, v + 5, 56, 75);
+          if (improved) {
+            const corners = c.createLinearGradient(u + 4, v + 5, u + 60, v + 80);
+            corners.addColorStop(0, 'rgba(10,13,18,.16)');
+            corners.addColorStop(0.5, 'rgba(10,13,18,0)');
+            corners.addColorStop(1, 'rgba(10,13,18,.20)');
+            c.fillStyle = corners;
+            c.fillRect(u + 4, v + 5, 56, 75);
+            c.fillStyle = 'rgba(10,13,18,.26)';
+            c.fillRect(u + 4, v + 5, 56, 3);
+          }
           // A luminous ceiling and furniture silhouettes stay legible from across the avenue.
           c.fillStyle = warm ? '#fff1c9' : '#e5f1fa';
           c.fillRect(u + 8, v + 9, 42, 4);
@@ -91,6 +101,7 @@ function windowSkin(style) {
           c.fillStyle = warm ? '#504339' : '#354553';
           c.fillRect(u + 7, v + 68, 49, 12);
           const desk = u + 9 + rng() * 21;
+          if (improved) { c.fillStyle = 'rgba(9,11,14,.22)'; c.fillRect(desk - 1, v + 58, 30, 3); c.fillStyle = warm ? '#504339' : '#354553'; }
           c.fillRect(desk, v + 53, 28, 5);
           c.fillRect(desk + 4, v + 58, 3, 10);
           if (rng() > 0.45) {
@@ -149,7 +160,7 @@ function materials(G) {
     add(name, tex, name === 'bakery-glass' ? 0.85 : name === 'tower-bay' ? 0.15 : 0.4);
   }
   for (const style of ['terminal', 'hotel', 'office', 'warm', 'retail', 'tower']) {
-    const mat = add('windows-' + style, windowSkin(style), 0.3);
+    const mat = add('windows-' + style, windowSkin(style, G.improvedGraphics), 0.3);
     mat.color.setHex(0xe1e5e7);
     mat.roughness = 0.46;
   }

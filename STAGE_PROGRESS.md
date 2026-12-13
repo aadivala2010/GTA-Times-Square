@@ -252,6 +252,13 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - Improved mode restores a restrained amount of close-range scanned asphalt and sidewalk color, keeps distant smoothing, uses existing asphalt AO for nearby aggregate contrast, and raises intact road-paint coverage while preserving wear masks. Select authored masonry AO maps slightly darken nearby recesses. Replaced a reversed smoothstep in the shared relief fade with its defined equivalent.
 - No texture samples, texture sets, geometry, light sources or rendering passes were added. Material shader variants use distinct defines and program cache keys.
 - `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted at the user's request; shader compilation and real-device performance remain unverified.
+- Commit: `49bd31a` (pushed to `main`).
+
+### G12 — Building and storefront depth
+
+- Nearby window cards retain glass, blinds and bars while skipping ray-box room calculations for unlit panes. Derivatives are evaluated outside the lit branch, and the ceiling-light falloff uses a defined smoothstep. Nearby and distant rooms use the existing upscaler ratio to retain selected fine detail; distant average-emission blending and silhouettes retain their original footprint.
+- Existing colored shop-interior batches have stronger shelf, floor and entrance-return shading while lamp boxes retain their prior values. The existing 512×384 Port Authority atlas gains frame, corner and furniture contact shading at creation without changing room selection or adding a texture.
+- No new meshes, lights, full-screen passes, building ranges or atlas dimensions. Uncolored exterior recesses and awnings keep their current material and geometric shading to avoid citywide color buffers. `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted; shader compilation and laptop performance remain unverified.
 
 ## Missions restored
 

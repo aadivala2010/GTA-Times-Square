@@ -6,11 +6,12 @@
 //   c3 = (divX, curtain, sill, rail)  vertical divisions, curtain width fraction per side, sill height above the floor, glazing-bar height (0..1, <0 none)
 import * as THREE from 'three';
 
-export function makeCardMaterial(uniforms) {
+export function makeCardMaterial(uniforms, improved = false) {
   const m = new THREE.MeshStandardMaterial({ color: 0x0a0d12, roughness: 0.07, metalness: 1.0, envMapIntensity: 1.0 });
   m.name = 'bld_window_card';
+  if (improved) m.defines = { ...m.defines, BLD_IMPROVED: '' };
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uBldTime = uniforms.uTime; sh.uniforms.uBldLit = uniforms.uLit;
+    sh.uniforms.uBldTime = uniforms.uTime; sh.uniforms.uBldLit = uniforms.uLit; sh.uniforms.uDetailScale = uniforms.uDetailScale;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 c1; attribute vec4 c2; attribute vec4 c3;
@@ -26,17 +27,32 @@ export function makeCardMaterial(uniforms) {
         }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uBldTime; uniform vec2 uBldLit;   // time of day: (brightness, fraction of the lit rooms that are on)
+        uniform float uBldTime; uniform vec2 uBldLit; uniform float uDetailScale;
         varying vec2 vWUv; varying vec4 vC1; varying vec4 vC2; varying vec4 vC3; varying vec3 vTV;
         float bh11(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
         void windowCard(out vec3 alb, out vec3 em, out float rough, out float metal) {
           vec2 uv = vWUv; vec2 size = vC2.xy; float blind = vC2.z; float seed = vC2.w;
           vec3 lit = vC1.rgb * uBldLit.x * step(bh11(seed + 31.0), uBldLit.y); float kind = vC1.a;
           float isLit = step(0.001, lit.r + lit.g + lit.b);
-          if (kind > 1.5) lit *= 0.55 + 0.45 * bh11(floor(uBldTime * 7.0) + seed);
           // At night the dark glass should separate from occupied rooms instead of reflecting a flat blue sky.
           alb = mix(vec3(0.15, 0.17, 0.2), vec3(0.065, 0.08, 0.105), smoothstep(0.75, 1.2, uBldLit.x));
           rough = 0.06; em = vec3(0.0); metal = 1.0;
+          float sf = uv.y * size.y * 16.0;
+          float slatFoot = fwidth(sf), barFoot = fwidth(uv.x * size.x);
+          #ifdef BLD_IMPROVED
+            float detailScale = mix(1.0, uDetailScale, 0.5);
+          #else
+            float detailScale = 1.0;
+          #endif
+          float bl = step(1.0 - min(blind, 0.88 + 0.1 * bh11(seed + 19.0)), uv.y);
+          float slat = mix(0.86, 0.72 + 0.28 * step(0.5, fract(sf)), clamp(1.0 - slatFoot * detailScale * 1.5, 0.0, 1.0));
+          vec3 blindCol = mix(vec3(0.84, 0.8, 0.72), vec3(0.7, 0.74, 0.76), step(0.6, bh11(seed + 12.0))) * slat;
+          float cw = vC3.y;
+          float cur = cw > 0.001 ? max(step(uv.x, cw), step(1.0 - cw, uv.x)) * (1.0 - bl) : 0.0;
+          float fold = 0.72 + 0.28 * sin(uv.x * size.x * 38.0);
+          vec3 curCol = mix(vec3(0.62, 0.52, 0.42), vec3(bh11(seed + 13.0), bh11(seed + 14.0), bh11(seed + 15.0)), 0.45) * fold;
+          if (isLit > 0.5) {
+          if (kind > 1.5) lit *= 0.55 + 0.45 * bh11(floor(uBldTime * 7.0) + seed);
           vec3 d = normalize(vTV); d.z = max(d.z, 0.06);
           float ex = 0.6 + 1.6 * bh11(seed + 1.0);
           float D = 2.8 + 2.6 * bh11(seed + 2.0);
@@ -81,19 +97,10 @@ export function makeCardMaterial(uniforms) {
           vec3 L = vec3(size.x * 0.5 + (bh11(seed + 6.0) - 0.5) * 2.0, bmax.y - 0.55, D * 0.45);
           vec3 dl = hp - L; float fall = 1.7 / (1.0 + 0.5 * dot(dl, dl)) + 0.2;
           // the ceiling fitting itself: the hottest thing in a room seen from the street below
-          if (kind < 0.5 && d.y > 0.0 && t >= tM.y - 1e-4 && t < tM.z - 1e-4) tube += smoothstep(0.34, 0.16, length(hp.xz - L.xz)) * 3.0;
+          if (kind < 0.5 && d.y > 0.0 && t >= tM.y - 1e-4 && t < tM.z - 1e-4) tube += (1.0 - smoothstep(0.16, 0.34, length(hp.xz - L.xz))) * 3.0;
           // Let the room fittings carry the light; broad wall fill washes out furniture and floor depth.
           vec3 room = (a * lit * fall * 0.78 + lit * tube * 2.1) * 3.4;
           if (kind > 0.5 && kind < 1.5) room *= 0.88 + 0.24 * bh11(seed + 25.0);
-          // blinds and curtains
-          float bl = step(1.0 - min(blind, 0.88 + 0.1 * bh11(seed + 19.0)), uv.y);
-          float sf = uv.y * size.y * 16.0;
-          float slat = mix(0.86, 0.72 + 0.28 * step(0.5, fract(sf)), clamp(1.0 - fwidth(sf) * 1.5, 0.0, 1.0));
-          vec3 blindCol = mix(vec3(0.84, 0.8, 0.72), vec3(0.7, 0.74, 0.76), step(0.6, bh11(seed + 12.0))) * slat;
-          float cw = vC3.y;
-          float cur = cw > 0.001 ? max(step(uv.x, cw), step(1.0 - cw, uv.x)) * (1.0 - bl) : 0.0;
-          float fold = 0.72 + 0.28 * sin(uv.x * size.x * 38.0);
-          vec3 curCol = mix(vec3(0.62, 0.52, 0.42), vec3(bh11(seed + 13.0), bh11(seed + 14.0), bh11(seed + 15.0)), 0.45) * fold;
           em = room;
           // a drawn blind or curtain glows unevenly: hot where the lamp is behind it, dim towards the sill and corners
           vec2 bq = p0.xy - vec2(L.x, size.y * (0.35 + 0.6 * bh11(seed + 18.0)));
@@ -104,14 +111,14 @@ export function makeCardMaterial(uniforms) {
           float sc = floor(uv.x * size.x / 0.21);
           float sil = step(0.5, bh11(seed + sc * 5.7)) * step(uv.y * size.y, 0.08 + 0.34 * bh11(seed + sc * 2.3)) * step(0.5, sc) ;
           em *= 1.0 - 0.9 * sil;
-          em *= isLit;
+          }
           alb = mix(alb, blindCol * 0.3, bl); alb = mix(alb, curCol * 0.16, cur); metal = 1.0 - max(bl, cur) * 0.85;
           rough = mix(rough, 0.16, max(bl, cur) * 0.5);
           // glazing bars
           float divX = vC3.x; float rail = vC3.w; float bar = 0.0;
           if (divX > 1.5) { float f = fract(uv.x * divX); float dm = min(f, 1.0 - f) / divX * size.x; bar = step(dm, 0.036) * step(0.03, uv.x * size.x) * step(0.03, (1.0 - uv.x) * size.x); }
           if (rail > 0.0) bar = max(bar, step(abs(uv.y - rail) * size.y, 0.034));
-          float aa = clamp(1.0 - fwidth(uv.x * size.x) * 6.0, 0.0, 1.0);
+          float aa = clamp(1.0 - barFoot * detailScale * 6.0, 0.0, 1.0);
           bar *= aa;
           alb = mix(alb, vec3(0.05, 0.05, 0.055), bar); em = mix(em, em * 0.04, bar); rough = mix(rough, 0.55, bar); metal = mix(metal, 0.0, bar);
         }`)
@@ -126,7 +133,7 @@ export function makeCardMaterial(uniforms) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += cardEm;`);
   };
-  m.customProgramCacheKey = () => 'bld_window_card_v10';
+  m.customProgramCacheKey = () => improved ? 'bld_window_card_v11_igfx1' : 'bld_window_card_v11_igfx0';
   return m;
 }
 

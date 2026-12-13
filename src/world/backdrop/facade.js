@@ -46,6 +46,7 @@ ${COMMON}
 #include <fog_pars_fragment>
 uniform float uWinGain;
 uniform float uGlassDim;
+uniform float uDetailScale;
 varying vec3 vW; varying vec3 vL; varying vec3 vNl; varying vec3 vN; varying vec3 vSc;
 varying vec4 vCol; varying vec4 vPar; varying vec4 vExt;
 
@@ -182,7 +183,11 @@ void main() {
     br *= 1.0 + 3.5 * step(0.955, h21(cell + 77.7));     // a few bare bulbs and floodlit rooms that clip
     float blind = h21(cell + vec2(9.1, seed));
     vec2 wuv = clamp((uv - lo) / (hi - lo), 0.0, 1.0);      // 0..1 inside the window opening
-    float nearK = 1.0 - smoothstep(0.015, 0.09, max(fw.x, fw.y));   // 1 when a bay covers many pixels
+    #ifdef BD_IMPROVED
+      float nearK = 1.0 - smoothstep(0.015, 0.09, max(fw.x, fw.y) * mix(1.0, uDetailScale, 0.5));
+    #else
+      float nearK = 1.0 - smoothstep(0.015, 0.09, max(fw.x, fw.y));
+    #endif
     // the room behind the glass: ceiling light at the top, darker toward the floor, curtains, clutter
     float room = 0.32 + 0.95 * smoothstep(0.45, 1.0, wuv.y);
     float cur = step(h21(cell + 21.3), 0.45) * (1.0 - smoothstep(0.10, 0.20, min(wuv.x, 1.0 - wuv.x)));
@@ -360,12 +365,14 @@ void main() {
   ${OUTPUT}
 }`;
 
-export function makeFacadeMaterial(uniforms, sceneFog, tower = false) {
-  return new THREE.ShaderMaterial({
-    name: tower ? 'tower_facade' : 'backdrop_facade', uniforms, defines: {...hazeDefines(sceneFog), ...(tower ? {TOWER_FACADE:1} : {})},
+export function makeFacadeMaterial(uniforms, sceneFog, tower = false, improved = false) {
+  const material = new THREE.ShaderMaterial({
+    name: tower ? 'tower_facade' : 'backdrop_facade', uniforms, defines: {...hazeDefines(sceneFog), ...(tower ? {TOWER_FACADE:1} : {}), ...(improved ? { BD_IMPROVED: 1 } : {})},
     vertexShader: VERT, fragmentShader: FRAG,
     transparent: true, premultipliedAlpha: true, depthWrite: true, fog: !!sceneFog,
   });
+  material.customProgramCacheKey = () => `backdrop-${tower ? 'tower' : 'box'}-igfx${improved ? 1 : 0}`;
+  return material;
 }
 
 // Unit box, x and z in [-0.5, 0.5], y in [0, 1], no bottom face.

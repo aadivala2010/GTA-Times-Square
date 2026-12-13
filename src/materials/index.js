@@ -84,6 +84,8 @@ export async function create(G) {
       : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
     m.name = name;
     const defines = { RF_KIND: kind };
+    if (G.improvedGraphics) defines.RF_IMPROVED = '';
+    if (G.improvedGraphics && ['brick_red', 'brick_brown', 'brick_tan', 'stone_limestone', 'concrete_panel', 'concrete_dirty'].includes(name)) defines.RF_RECESS_AO = '';
     const terminal=G.level?.terminalJunction;
     if(terminal && (kind===1 || kind===4)) {
       defines.RF_TERMINAL_X = terminal.x.toFixed(1);
@@ -117,7 +119,7 @@ export async function create(G) {
     };
     m.userData.rf = u; m.userData.rfKind = kind; m.userData.rfName = name; m.userData.rfOpts = opts || null;
     m.onBeforeCompile = (shader) => { Object.assign(shader.uniforms, u); patchShader(shader, pars); };
-    m.customProgramCacheKey = () => 'rf1';
+    m.customProgramCacheKey = () => G.improvedGraphics ? 'rf1-igfx1' : 'rf1-igfx0';
     if (markPass) m.onBeforeRender = markPass;
     // three's Material.clone() drops onBeforeCompile and the defines, which would leave a plain white
     // material. A clone of a library material is a fresh library material with the render state copied.

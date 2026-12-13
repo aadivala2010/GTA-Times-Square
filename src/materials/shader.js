@@ -194,6 +194,10 @@ void rfSurface() {
   base *= 1.0 + mv * ((nzL.r - 0.5) * 1.3 + (nzM.g - 0.5) * 0.8);
   base = mix(base, base * vec3(1.07, 1.0, 0.92), clamp((nzL.g - 0.5) * 2.0 * mv, -1.0, 1.0));
   rough *= 1.0 + mv * (nzM.r - 0.5) * 0.5;
+  #ifdef RF_RECESS_AO
+    // The authored AO map marks recessed mortar and pores; leave distant facades stable.
+    base *= 1.0 - 0.06 * (1.0 - arm.r) * (1.0 - smoothstep(5.0, 20.0, camD));
+  #endif
 
   // ---- optional paint layer over the base (painted brick, painted metal, painted wood)
   if (uRfP1.w > 0.0) {
@@ -214,7 +218,7 @@ void rfSurface() {
   // ---- close-range relief: retain a little fine texture without coating walls in speckle.
   #ifndef RF_OBJECT
   {
-    float dK = smoothstep(7.0, 1.0, camD) * clamp(uRfP0.w, 0.0, 1.5) * 0.4 * (1.0 - uRfLow);
+    float dK = (1.0 - smoothstep(1.0, 7.0, camD)) * clamp(uRfP0.w, 0.0, 1.5) * 0.4 * (1.0 - uRfLow);
     vec2 uvD = uvN / 0.23; vec2 dDx = dFdx(uvD), dDy = dFdy(uvD);
     if (dK > 0.001) {
       const float de = 1.5 / 256.0;
@@ -300,10 +304,15 @@ void rfSurface() {
     nB.xy = vec2(RC * nB.x + RS * nB.y, -RS * nB.x + RC * nB.y);
     alb += textureGrad(tRfAlb, uvB, gBx, gBy).rgb * bm; nt += nB * bm; arm += textureGrad(tRfArm, uvB, gBx, gBy).rgb * bm;
   }
-  alb = mix(alb, uRfClean.rgb, uRfClean.a);
+  float nearK = 1.0 - smoothstep(1.5, 14.0, camD);
+  #ifdef RF_IMPROVED
+    float cleanStrength = uRfClean.a * (1.0 - 0.15 * nearK);
+  #else
+    float cleanStrength = uRfClean.a;
+  #endif
+  alb = mix(alb, uRfClean.rgb, cleanStrength);
   arm = mix(arm, vec3(1.0, arm.g, 0.0), uRfP3.x);
   // the same normal map again, much finer, for the first few metres in front of the camera
-  float nearK = smoothstep(14.0, 1.5, camD);
   vec2 uvD = xz / (uRfScale * 0.19) + 0.5; vec2 gDx = dFdx(uvD), gDy = dFdy(uvD);
   if (nearK > 0.0) {
     vec4 dnt = textureGrad(tRfNor, uvD, gDx, gDy);
@@ -322,6 +331,10 @@ void rfSurface() {
   #if RF_KIND == 1 || RF_KIND == 4
     // ---- asphalt: age, wheel tracks, oil, trench repairs, cracks and tar seals
     base *= 0.88 + 0.24 * nzL.r;
+    #ifdef RF_IMPROVED
+      // Existing scan AO distinguishes exposed aggregate from darker recessed binder at close range.
+      base *= 1.0 + 0.03 * (2.0 * arm.r - 1.0) * nearK;
+    #endif
     base = mix(base, base * vec3(1.10, 1.03, 0.90), nzM.g * 0.45);
     float lane = abs(mod(sD, 3.3) - 1.65);
     float trackZone = smoothstep(-2.3, -2.7, sE);
@@ -390,7 +403,11 @@ void rfSurface() {
       #ifdef RF_TERMINAL_X
         cover = mix(cover,max(cover,.78+.13*nzS.g),resurfaced);
       #endif
-      cover *= 0.82;                                             // old thermoplastic is thin: the road shows through it
+      #ifdef RF_IMPROVED
+        cover *= 0.88;
+      #else
+        cover *= 0.82;
+      #endif
       // wet, dirty road paint is a mid grey, not white
       vec3 pcol = uRfTint2 * (0.42 + 0.16 * nzS.g) * (0.75 + 0.5 * nzW.g);
       pcol = mix(pcol, pcol * vec3(0.5, 0.47, 0.43), smoothstep(0.3, 0.8, nzM.r * 0.6 + nzS.a * 0.4) * 0.75);

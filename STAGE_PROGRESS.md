@@ -245,6 +245,13 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - Improved mode compares the unjittered camera matrix and projection at full precision, resets stillness/history for significant viewpoint or lens cuts, keeps a small live contribution while stationary, and reuses existing neighborhood samples for restrained motion detail. The original temporal parameters, jitter, mip compensation, and native TAA path remain.
 - Improved Low upscaling bypasses the three SMAA draws by default. `?smaa=1` restores the chain and uses 0.68 output sharpness; `?smaa=0` disables it. Native output and other quality tiers retain their behavior. `?sharp=` and `?upsharp=` remain authoritative.
 - `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted at the user's request; shader compilation and appearance during movement remain unverified.
+- Commit: `ba8239d` (pushed to `main`).
+
+### G11 — Street and masonry materials
+
+- Improved mode restores a restrained amount of close-range scanned asphalt and sidewalk color, keeps distant smoothing, uses existing asphalt AO for nearby aggregate contrast, and raises intact road-paint coverage while preserving wear masks. Select authored masonry AO maps slightly darken nearby recesses. Replaced a reversed smoothstep in the shared relief fade with its defined equivalent.
+- No texture samples, texture sets, geometry, light sources or rendering passes were added. Material shader variants use distinct defines and program cache keys.
+- `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted at the user's request; shader compilation and real-device performance remain unverified.
 
 ## Missions restored
 

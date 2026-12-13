@@ -335,16 +335,29 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
       // a long memory of resampled frames is a soft one
       S = min( S, mix( uSmax, uSmove, clamp( vel / 2.0, 0.0, 1.0 ) ) );
       float a = max( w / ( S + w ), mix( 0.05, 0.3, clamp( vel / 40.0, 0.0, 1.0 ) ) * w );
+      #ifdef IGFX_TSR
+      if ( uStill > 0.5 && S >= uSmax - 0.5 && off <= 0.0 ) a = 0.02 * w;
+      #else
       if ( uStill > 0.5 && S >= uSmax - 0.5 && off <= 0.0 ) a = 0.0;
+      #endif
       vec3 cur = mix( cB, cN, clamp( S, 0.0, 1.0 ) );              // with nothing gathered yet: the smooth picture, not one hard sample
       // Moving fast (a quick turn, the road at driving speed) there is no time to gather: each pixel takes the
       // smooth picture at an even weight. Weighting single samples by their distance at that speed left a
       // screen-door pattern, the pitch of the input pixels showing through.
       float fast = clamp( ( vel - 6.0 ) / 14.0, 0.0, 1.0 );
-      cur = mix( cur, cB, fast ); a = mix( a, 0.6, fast );
+      #ifdef IGFX_TSR
+      vec3 crossAverage = 0.25 * ( n1 + n2 + n3 + n4 );
+      vec3 detail = cN - crossAverage;
+      vec3 motionColor = clamp( cB + detail * ( 0.10 * ( 1.0 - clamp( off * 2.0, 0.0, 1.0 ) ) ), mn, mx );
+      cur = mix( cur, motionColor, fast );
+      #else
+      cur = mix( cur, cB, fast );
+      #endif
+      a = mix( a, 0.6, fast );
       gl_FragColor = vec4( max( mix( h, cur, a ), 0.0 ), min( S + w, uSmax ) );
     }`, { ...shared, tCur: { value: null }, tHist: { value: null }, uPrevVP: { value: new THREE.Matrix4() }, uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uCamPos: { value: new THREE.Vector3() },
-    uTexel: { value: new THREE.Vector2() }, uInSize: { value: new THREE.Vector2(4, 4) }, uJit: { value: new THREE.Vector2() }, uReset: { value: 1 }, uStill: { value: 0 }, uSmax: { value: Number(P.tsrmax || 24) }, uSmove: { value: Number(P.tsrmove || 5) }, uSharpK: { value: Number(P.tsrk || 12) }, uTol: { value: P.tsrtol !== undefined ? Number(P.tsrtol) : 0.35 } });
+    uTexel: { value: new THREE.Vector2() }, uInSize: { value: new THREE.Vector2(4, 4) }, uJit: { value: new THREE.Vector2() }, uReset: { value: 1 }, uStill: { value: 0 }, uSmax: { value: Number(P.tsrmax || 24) }, uSmove: { value: Number(P.tsrmove || 5) }, uSharpK: { value: Number(P.tsrk || 12) }, uTol: { value: P.tsrtol !== undefined ? Number(P.tsrtol) : 0.35 } }, G.improvedGraphics ? { defines: { IGFX_TSR: '' } } : {});
+  tsrMat.customProgramCacheKey = () => G.improvedGraphics ? 'igfx-tsr-1' : 'igfx-tsr-0';
 
   // ---- transient effects over the rebuilt picture ------------------------------------------------
   // (render/index.js TRANSIENT_LAYER) premultiplied colour and coverage at the input size, laid over the
@@ -589,8 +602,10 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
       gl_FragColor = vec4( c, 1.0 );
     }`, { ...shared, tSrc: { value: null }, uMode: { value: 0 }, uGain: { value: 1 } });
 
-  let W = 4, H = 4, IW = 4, IH = 4, upscaled = false, stillFor = 0, fxW = 4, fxH = 4;
-  const lastMW = new Float32Array(16);
+  let W = 4, H = 4, IW = 4, IH = 4, upscaled = false, stillFor = 0, fxW = 4, fxH = 4, smaaActive = false;
+  const lastMW = G.improvedGraphics ? new Float64Array(16) : new Float32Array(16);
+  const lastProj = new Float64Array(16);
+  let lastFov = 0;
   // 1.0: only what is already past paper white blooms (lamps, lenses, signs, hot reflections). Lower than
   // that and the lit road in front of a car blooms as a whole and turns into a white sheet.
   let bloomThresh = Number(P.bthresh || 1.35), rayGain = Number(P.raygain ?? 0.55);
@@ -612,18 +627,19 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
     uniforms: { comp: compMat.uniforms, combine: combineMat.uniforms, ao: aoMat.uniforms, rays: raysMat.uniforms, final: finalMat.uniforms, down: downMat.uniforms },
     setSize(w, h, pixelRatio = 1, iw = w, ih = h) {
       W = w; H = h; IW = iw; IH = ih; upscaled = iw < w;
+      smaaActive = !!smaa && (!G.improvedGraphics || q.name !== 'low' || !upscaled || P.smaa !== undefined);
       // Sharpen and grain are tuned per output pixel. The upscaled low tier already has fine
       // texture detail; strong output sharpening makes its unresolved detail look gritty.
       const hi = Math.min(1, Math.max(0, pixelRatio - 1));
-      if (P.sharp === undefined) finalMat.uniforms.uSharp.value = upscaled ? Number(P.upsharp ?? 0.6) : 0.8 - 0.4 * hi;
+      if (P.sharp === undefined) finalMat.uniforms.uSharp.value = upscaled ? Number(P.upsharp ?? (G.improvedGraphics && q.name === 'low' && smaaActive ? 0.68 : 0.6)) : 0.8 - 0.4 * hi;
       if (P.grain === undefined) finalMat.uniforms.uGrain.value = 0;
       const ihw = Math.max(2, iw >> 1), ihh = Math.max(2, ih >> 1), hw = Math.max(2, w >> 1), hh = Math.max(2, h >> 1);
       if (q.ao && P.ao !== '0') { aoA.setSize(ihw, ihh); aoB.setSize(ihw, ihh); }
       if ((q.volumetric && P.rays !== '0') || P.view === 'rays') raysRT.setSize(Math.max(2, iw >> 2), Math.max(2, ih >> 2));
       hdrA.setSize(iw, ih); ldr.setSize(w, h);
       fxMat.uniforms.uInSize.value.set(iw, ih);
-      if (taaOn || upscaled) { histA.setSize(w, h); histB.setSize(w, h); histValid = false; taaMat.uniforms.uTexel.value.set(1 / w, 1 / h); }
-      if (smaa) { ldrB.setSize(w, h); smaaEdges.setSize(w, h); smaaWeights.setSize(w, h); for (const m of [smaa._materialEdges, smaa._materialWeights, smaa._materialBlend]) m.uniforms.resolution.value.set(1 / w, 1 / h); }
+      if (taaOn || upscaled) { histA.setSize(w, h); histB.setSize(w, h); histValid = false; stillFor = 0; taaMat.uniforms.uTexel.value.set(1 / w, 1 / h); }
+      if (smaaActive) { ldrB.setSize(w, h); smaaEdges.setSize(w, h); smaaWeights.setSize(w, h); for (const m of [smaa._materialEdges, smaa._materialWeights, smaa._materialBlend]) m.uniforms.resolution.value.set(1 / w, 1 / h); }
       let bw = hw, bh = hh;
       if ((q.bloom && P.bloom !== '0') || P.view === 'bloom') for (let i = 0; i < LEVELS; i++) {
         down[i].setSize(bw, bh); if (i < up.length) up[i].setSize(bw, bh);
@@ -699,10 +715,21 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
       let lit = hdrA;
       if (upscaled && !view) {
         const tu = tsrMat.uniforms, mw = camera.matrixWorld.elements;
-        let same = true; for (let i = 0; i < 16; i++) { if (mw[i] !== lastMW[i]) same = false; lastMW[i] = mw[i]; }
-        stillFor = same ? stillFor + 1 : 0;
+        const forwardDot = mw[8] * lastMW[8] + mw[9] * lastMW[9] + mw[10] * lastMW[10];
+        let same = histValid, projectionCut = false;
+        for (let i = 0; i < 16; i++) {
+          if (mw[i] !== lastMW[i] || (G.improvedGraphics && pe[i] !== lastProj[i])) same = false;
+          if (G.improvedGraphics && (i === 0 || i === 5) && Math.abs(pe[i] - lastProj[i]) > 0.2) projectionCut = true;
+          lastMW[i] = mw[i]; lastProj[i] = pe[i];
+        }
+        const cut = !histValid || camera.position.distanceToSquared(prevPos) > 9 || (G.improvedGraphics && (
+          forwardDot < 0.94 ||
+          Math.abs(camera.fov - lastFov) > 8 || projectionCut
+        ));
+        stillFor = same && !cut ? stillFor + 1 : 0;
+        lastFov = camera.fov;
         tu.tCur.value = hdrA.texture; tu.tHist.value = histA.texture; tu.uJit.value.copy(api.jitter); tu.uStill.value = stillFor >= 2 ? 1 : 0;
-        tu.uReset.value = !histValid || camera.position.distanceToSquared(prevPos) > 9 ? 1 : 0;
+        tu.uReset.value = cut ? 1 : 0;
         tu.uPrevVP.value.copy(prevVP); tu.uCamR.value.copy(cu.uCamR.value); tu.uCamU.value.copy(cu.uCamU.value); tu.uCamF.value.copy(cu.uCamF.value); tu.uCamPos.value.copy(camera.position);
         draw(tsrMat, histB);
         const t = histA; histA = histB; histB = t; histValid = true; lit = histA;
@@ -763,7 +790,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
         return;
       }
       let src = ldr;
-      if (smaa) { draw(smaa._materialEdges, smaaEdges); draw(smaa._materialWeights, smaaWeights); draw(smaa._materialBlend, ldrB); src = ldrB; }
+      if (smaaActive) { draw(smaa._materialEdges, smaaEdges); draw(smaa._materialWeights, smaaWeights); draw(smaa._materialBlend, ldrB); src = ldrB; }
       finalMat.uniforms.tSrc.value = src.texture;
       finalMat.uniforms.uSeed.value = G.time.frame % 64;
       draw(finalMat, null);

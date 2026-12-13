@@ -238,6 +238,13 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - Disabled grain skips its hash calculations. Transient compositing uses one hardware-filtered read instead of four; bloom upsampling uses four phase-aware filtered reads instead of nine. A CPU comparison across fractional positions, edge clamping and odd/even target sizes matched the former tent filter within floating-point error.
 - AO and rays targets stay at placeholder size when unavailable. The SMAA output is not created when SMAA is disabled, bloom targets stay small when bloom is disabled, the unused fourth bloom upsample target was removed, and the transient output grows only when effects are drawn. Render-target changes do not add full-screen draws or alter the Low resolution.
 - `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted at the user's request; WebGL shader compilation and laptop performance remain unverified.
+- Commit: `d98832a` (pushed to `main`).
+
+### G10 — Temporal reconstruction and image clarity
+
+- Improved mode compares the unjittered camera matrix and projection at full precision, resets stillness/history for significant viewpoint or lens cuts, keeps a small live contribution while stationary, and reuses existing neighborhood samples for restrained motion detail. The original temporal parameters, jitter, mip compensation, and native TAA path remain.
+- Improved Low upscaling bypasses the three SMAA draws by default. `?smaa=1` restores the chain and uses 0.68 output sharpness; `?smaa=0` disables it. Native output and other quality tiers retain their behavior. `?sharp=` and `?upsharp=` remain authoritative.
+- `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted at the user's request; shader compilation and appearance during movement remain unverified.
 
 ## Missions restored
 

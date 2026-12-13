@@ -225,6 +225,13 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 
 - User-run visual and FPS validation across Times Square remains. The low-quality mirror intentionally omits nonluminous facades and car bodies, so broad reflected silhouettes present on medium and higher tiers will not appear on low.
 
+## Graphics overhaul (G8–G18)
+
+### G8 — Reversible graphics configuration
+
+- Resolved `?igfx=0` or `?igfx=1` once at boot in the existing game context. The default is improved; subsequent visual tuning will use this setting. The toggle changes no gameplay or quality tier settings.
+- Baseline and checkpoint `pnpm build` passed; static checks passed. Browser, visual, gameplay and FPS testing omitted at the user's request. WebGL shader compilation and laptop performance remain unverified.
+
 ## Missions restored
 
 ### M1 — First playable mission

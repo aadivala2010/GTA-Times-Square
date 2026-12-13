@@ -73,6 +73,7 @@ async function main() {
   const testMode = !!(params.shot || params.show || params.step || params.q === 'test');
   const G = {
     THREE, params, level, surfaceAt, groundY,
+    improvedGraphics: params.igfx !== '0',
     rng: makeRng(Number(params.seed || level.seed)),
     events: makeEvents(),
     time: { t: 0, dt: 0, frame: 0 },

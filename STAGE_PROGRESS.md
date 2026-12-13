@@ -271,6 +271,13 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 
 - Improved mode applies the specified midday, sunset and night post values to the Times Square profile used by the full city. The original sun, sky, environment, fog, light pools, tone vectors and downtown profile remain. At full night rain, bloom is 0.322 and its threshold is 1.575 through the existing weather blend.
 - Explicit URL post overrides still take priority. A static preset comparison confirmed improved Times Square, baseline Times Square and downtown remain separate. `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted; appearance and shader compilation remain unverified.
+- Commit: `7aa1c2b` (pushed to `main`).
+
+### G15 — Vehicle surface realism
+
+- Improved paint, glass, tint and clear-lens shaders use the existing live ground wetness uniform. Dry weather exits the droplet shader before noise evaluation; nearby bead coverage and normal offsets fade with wetness. Bead calculations stop at their existing distance bands, while broad water distortion still fades through 30 metres. Object-space mapping and the shared reflection probe are unchanged.
+- High-frequency paint flakes are evaluated only within 5 metres when the material has flake, with a smaller normal offset. The built and optional Meshy vehicle material paths share the wetness binding; `?igfx=0` retains the original surface behavior.
+- `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted at the user's request; WebGL shader compilation and appearance remain unverified.
 
 ## Missions restored
 

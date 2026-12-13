@@ -20,11 +20,46 @@ vec3 vbead(vec2 uv, float density){
   vec2 o = (vec2(vh21(id + 7.1), vh21(id + 3.7)) - 0.5) * 0.5;
   float r = 0.15 + 0.24 * vh21(id + 1.3);
   vec2 d = f - o; float l = length(d);
-  float m = step(rnd, density) * smoothstep(r, r * 0.7, l);
+  float m = step(rnd, density) * (1.0 - smoothstep(r * 0.7, r, l));
   return vec3(d / r * m, m);
 }
 // rain on a surface: returns a view-space normal offset. opos: object position, onrm: object normal.
+uniform float uVehicleWetness;
 vec3 vwet(vec3 opos, vec3 onrm, vec3 vn, float dist, out float cover){
+#ifdef VEH_IMPROVED
+  cover = 0.0;
+  float wet = clamp(uVehicleWetness, 0.0, 1.0);
+  if (wet <= 0.001 || dist >= 30.0 || onrm.y < -0.25) return vec3(0.0);
+  float fade = 1.0 - smoothstep(4.5, 13.0, dist);
+  float fine = 1.0 - smoothstep(2.0, 5.0, dist);
+  float fadeFar = 1.0 - smoothstep(6.0, 30.0, dist);
+  float top = smoothstep(0.3, 0.75, onrm.y);
+  vec3 offTop = vec3(0.0), offSide = vec3(0.0);
+  if (fade > 0.0) {
+    vec3 b1 = vec3(0.0), b2 = vec3(0.0), s1 = vec3(0.0), s2 = vec3(0.0);
+    if (top > 0.0) {
+      b1 = vbead(opos.xz * 58.0, 0.3);
+      vec2 flt = b1.xy * fade;
+      if (fine > 0.0) {
+        b2 = vbead(opos.xz * 127.0 + 17.0, 0.3);
+        flt += b2.xy * 0.7 * fine;
+      }
+      offTop = mat3(viewMatrix) * vec3(flt.x, 0.0, flt.y);
+    }
+    if (top < 1.0) {
+      vec2 suv = vec2((opos.z + opos.x * 0.7) * 64.0, opos.y * 5.0 + vnoise(vec2((opos.z + opos.x) * 64.0, 0.0)) * 5.0);
+      s1 = vbead(suv, 0.2);
+      s2 = vbead(suv * vec2(1.9, 2.6) + 5.0, 0.16);
+      vec3 upv = normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0));
+      vec3 tang = normalize(cross(upv, vn) + 1e-4);
+      offSide = tang * (s1.x + s2.x * 0.7);
+    }
+    cover = mix(max(s1.z, s2.z), max(b1.z, b2.z), top) * fade * wet;
+  }
+  // Broad sheets remain visible farther away than individual beads.
+  vec2 sh = vec2(vnoise(opos.xz * 6.0) - 0.5, vnoise(opos.xz * 6.0 + 31.7) - 0.5) + 0.4 * vec2(vnoise(opos.xz * 15.0 + 5.0) - 0.5, vnoise(opos.xz * 15.0 + 47.0) - 0.5);
+  return (mix(offSide * 0.11 * fade, offTop * 0.42, top) + mat3(viewMatrix) * vec3(sh.x, 0.0, sh.y) * 0.022 * top * fadeFar) * wet;
+#else
   float fade = smoothstep(13.0, 4.5, dist), fine = smoothstep(5.0, 2.0, dist), fadeFar = smoothstep(30.0, 6.0, dist);
   float top = smoothstep(0.3, 0.75, onrm.y);
   vec3 b1 = vbead(opos.xz * 58.0, 0.3), b2 = vbead(opos.xz * 127.0 + 17.0, 0.3);
@@ -42,6 +77,7 @@ vec3 vwet(vec3 opos, vec3 onrm, vec3 vn, float dist, out float cover){
   cover = mix(max(s1.z, s2.z), max(b1.z, b2.z), top) * up * fade;
   // (kept gentle: the paint now mirrors real shop windows and signs, and a strong wobble shreds them)
   return (mix(offSide * 0.11 * fade, offTop * 0.42, top) + mat3(viewMatrix) * vec3(sh.x, 0.0, sh.y) * 0.022 * top * fadeFar) * up;
+#endif
 }`;
 
 // The probe is one point at the car's centre, so the low part of it (the road right beside and
@@ -69,8 +105,10 @@ export const RED_GUARD = /* glsl */`
   #endif
 #endif`;
 
-export function hookWet(m, kind) {
+export function hookWet(m, kind, wetnessUniform = { value: 0 }, improved = false) {
+  if (improved) m.defines = { ...m.defines, VEH_IMPROVED: 1 };
   m.onBeforeCompile = (sh) => {
+    sh.uniforms.uVehicleWetness = wetnessUniform;
     if (m.userData.uFlake) sh.uniforms.uFlake = m.userData.uFlake;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -105,8 +143,15 @@ metalnessFactor = 0.35 * vFlake * (1.0 - gGrime);   // (wave 6, was 0.6: less me
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
   float vd = length(vViewPosition);
+#ifdef VEH_IMPROVED
+  if (vFlake > 0.0 && vd < 5.0) {
+    vec3 fl = vh33(floor(vOPos * 800.0)) - 0.5;
+    normal = normalize(normal + fl * 0.035 * vFlake * (1.0 - smoothstep(1.0, 5.0, vd)));
+  }
+#else
   vec3 fl = vh33(floor(vOPos * 800.0)) - 0.5;
   normal = normalize(normal + fl * 0.06 * vFlake * smoothstep(5.0, 1.0, vd));
+#endif
 }`)
         .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
 {
@@ -244,6 +289,8 @@ function aoTexture() {
 
 export function makeMaterials(G) {
   const paints = new Map();
+  const wetnessUniform = G.mats?.uniforms?.uWetness || { value: 0 };
+  const wetHook = (material, kind) => hookWet(material, kind, wetnessUniform, G.improvedGraphics);
   const M = {
     // per-colour paint for individual vehicles
     paint(ci) {
@@ -254,20 +301,20 @@ export function makeMaterials(G) {
       if (c.candy) { m.clearcoatRoughness = 0.055; m.specularIntensity = 0.6;   // (a touch of orange peel: the lacquer mirrors a city as soft light, not as hard bars of colour)
       m.defines = { ...m.defines, CANDY_PAINT: 1 }; }   // a deeper, glassier lacquer over the flake
       if (M.env) { m.envMap = M.env; m.envMapIntensity = ENV_PAINT; }
-      paints.set(ci, hookWet(m, 'paint')); return m;
+      paints.set(ci, wetHook(m, 'paint')); return m;
     },
     // one white paint for all instanced parked cars: colour and flake come from instance attributes
-    paintInstanced: hookWet(Object.assign(new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, metalness: 0.5, roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.07, specularIntensity: 0.35 }), { name: 'carpaint_inst' }), 'paint'),
-    glass: hookWet(new THREE.MeshPhysicalMaterial({ color: 0x070b0d, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.8, depthWrite: false, envMapIntensity: 1.0, specularIntensity: 1, ior: 1.7 }), 'glass'),
+    paintInstanced: wetHook(Object.assign(new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, metalness: 0.5, roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.07, specularIntensity: 0.35 }), { name: 'carpaint_inst' }), 'paint'),
+    glass: wetHook(new THREE.MeshPhysicalMaterial({ color: 0x070b0d, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.8, depthWrite: false, envMapIntensity: 1.0, specularIntensity: 1, ior: 1.7 }), 'glass'),
     // glass of the detailed model (it has a cabin behind it): tinted, but clear enough to show the seats
-    glassHi: hookWet(new THREE.MeshPhysicalMaterial({ color: 0x0a1012, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.46, depthWrite: false, envMapIntensity: 1.0, specularIntensity: 1, ior: 1.7 }), 'glass'),
+    glassHi: wetHook(new THREE.MeshPhysicalMaterial({ color: 0x0a1012, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.46, depthWrite: false, envMapIntensity: 1.0, specularIntensity: 1, ior: 1.7 }), 'glass'),
     // the supercar's glass: darker and more mirror-like, so a steeply raked screen reads as glass in daylight
-    glassDeep: hookWet(new THREE.MeshPhysicalMaterial({ color: 0x05080a, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.66, depthWrite: false, envMapIntensity: 1.0, specularIntensity: 1, ior: 1.9 }), 'glass'),
+    glassDeep: wetHook(new THREE.MeshPhysicalMaterial({ color: 0x05080a, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.66, depthWrite: false, envMapIntensity: 1.0, specularIntensity: 1, ior: 1.9 }), 'glass'),
     trim: new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.32, metalness: 0.0, vertexColors: true }),
     // carbon fibre under a gloss lacquer: the weave is mapped by a triplanar lookup in object space (no UVs needed)
     carbon: carbonMat(),
     // the supercar's glass: dark-tinted and mirror-like, so reflection and tint dominate and the cabin shows only as a hint
-    tint: hookWet(new THREE.MeshPhysicalMaterial({ color: 0x0b0e12, metalness: 0, roughness: 0.035, transparent: true, opacity: 0.985, specularIntensity: 1, ior: 1.9, clearcoat: 1, clearcoatRoughness: 0.03 }), 'glass'),   // (seen from inside it is a back face and so not drawn)
+    tint: wetHook(new THREE.MeshPhysicalMaterial({ color: 0x0b0e12, metalness: 0, roughness: 0.035, transparent: true, opacity: 0.985, specularIntensity: 1, ior: 1.9, clearcoat: 1, clearcoatRoughness: 0.03 }), 'glass'),   // (seen from inside it is a back face and so not drawn)
     // the supercar's gloss-black roof, pillars and buttresses: black lacquer
     roof: new THREE.MeshPhysicalMaterial({ color: 0x050506, roughness: 0.3, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, vertexColors: true }),
     // the supercar's brake calipers: lacquered yellow
@@ -278,10 +325,12 @@ export function makeMaterials(G) {
     plate: new THREE.MeshStandardMaterial({ map: plateAtlas(G), roughness: 0.42, metalness: 0.1 }),
     ao: new THREE.MeshBasicMaterial({ map: aoTexture(), color: 0x000000, transparent: true, opacity: 0.82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, fog: false }),
     // a clear cover (headlamp glass): nearly invisible square-on, mirrors the street at a glancing angle
-    clear: hookWet(new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.03, depthWrite: false, specularIntensity: 0.6, ior: 1.5 }), 'glass'),
+    clear: wetHook(new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.03, depthWrite: false, specularIntensity: 0.6, ior: 1.5 }), 'glass'),
     badge: new THREE.MeshStandardMaterial({ map: badgeTexture(), transparent: true, alphaTest: 0.4, roughness: 0.3, metalness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     decal: new THREE.MeshStandardMaterial({ map: decalAtlas(), transparent: true, alphaTest: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   };
+  M.wetnessUniform = wetnessUniform;
+  M.improvedGraphics = G.improvedGraphics;
   M.paintInstanced.userData.uFlake = { value: 0.5 };
   M.metal.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${RED_GUARD}`); };
   M.metal.customProgramCacheKey = () => 'runoff-veh-metal';

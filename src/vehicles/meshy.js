@@ -99,9 +99,11 @@ function makeMats(G, M, mapsHi, info) {
       emissive: 0xffffff, emissiveMap: maps.lamps, emissiveIntensity: 1, side: THREE.DoubleSide, envMap: M.env, envMapIntensity: 1.0,
     });
     m.name = 'carpaint_meshy';
+    if (M.improvedGraphics) m.defines = { ...m.defines, VEH_IMPROVED: 1 };
     const u = m.userData.u = u0 || { uHead: { value: 0 }, uTail: { value: 0 }, uHeadCol: { value: new THREE.Color(1.0, 0.93, 0.84) }, uTailCol: { value: new THREE.Color(1.0, 0.06, 0.025) }, uLampZ: { value: new THREE.Vector2(lampZ[0], lampZ[1]) } };
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
+      sh.uniforms.uVehicleWetness = M.wetnessUniform;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOPos; varying vec3 vONrm; varying vec3 vWPos2;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOPos = position; vONrm = normal; vWPos2 = (modelMatrix * vec4(position, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -157,7 +159,7 @@ material.clearcoatRoughness = max( material.clearcoatRoughness, gGrime * 0.45 );
   // the canopy: the source paints it a glossy dark grey; it is drawn with that colour as tinted glass that lets the cabin
   // show through a little and mirrors the street (shared by every vehicle of the model: it has no per-car state)
   const glassOf = (maps) => {
-    const g = hookWet(new THREE.MeshPhysicalMaterial({ map: maps.albedo, color: 0xffffff, metalness: 0, roughness: 0.03, transparent: true, opacity: MESHY_CARS[info.car]?.canopy ?? 0.8, depthWrite: false, specularIntensity: 1, ior: 1.6, envMap: M.env, envMapIntensity: 1.0 }), 'glass');
+    const g = hookWet(new THREE.MeshPhysicalMaterial({ map: maps.albedo, color: 0xffffff, metalness: 0, roughness: 0.03, transparent: true, opacity: MESHY_CARS[info.car]?.canopy ?? 0.8, depthWrite: false, specularIntensity: 1, ior: 1.6, envMap: M.env, envMapIntensity: 1.0 }), 'glass', M.wetnessUniform, M.improvedGraphics);
     g.name = 'car_glass_meshy'; M.extra.set(g, 1.0); return g;
   };
   const canopy = glassOf(mapsHi), canopyMid = glassOf(mapsHi.mid);

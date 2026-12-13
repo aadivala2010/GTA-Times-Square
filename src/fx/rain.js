@@ -142,7 +142,7 @@ export function makeRain(G, shared, hooks = {}) {
     const b = p.post, t = k, tk = gold ? 0.35 : 0.8;
     const rainLook = p.rainLook;
     const tone = b.tone.map((v, i) => lerp(v, [0.94, 1.0, 1.1, 0.97, 1.0, 1.04][i], t * tk));
-    P.setLook({ ...b, exposure: b.exposure * lerp(1, rainLook?.exposure ?? (night ? 1.0 : gold ? 1.12 : 1.08), t), bloom: b.bloom * lerp(1, rainLook?.bloom ?? (night ? 1.6 : 1.25), t), bloomThresh: b.bloomThresh * lerp(1, night ? 0.82 : 0.95, t),
+    P.setLook({ ...b, exposure: b.exposure * lerp(1, rainLook?.exposure ?? (night ? 1.0 : gold ? 1.12 : 1.08), t), bloom: b.bloom * lerp(1, rainLook?.bloom ?? (night ? 1.6 : 1.25), t), bloomThresh: b.bloomThresh * lerp(1, rainLook?.bloomThresh ?? (night ? 0.82 : 0.95), t),
       contrast: lerp(b.contrast, 1.0 + (b.contrast - 1) * (gold ? 0.8 : 0.55), t), sat: lerp(b.sat, b.sat * (gold ? 0.95 : 0.82), t), rays: b.rays * (1 - t * (gold ? 0.55 : 0.9)), vignette: b.vignette, tone });
     if (G.scene.fog) G.scene.fog.density = p.fog.density * lerp(1, rainLook?.fog ?? (night ? 2.1 : gold ? 1.35 : 2.6), t);
     const I = p.sun.intensity, wetSun = night ? I * 0.5 : gold ? Math.min(I * 0.3, 10) : Math.min(I * 0.12, 1.3);

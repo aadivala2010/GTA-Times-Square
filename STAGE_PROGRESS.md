@@ -265,6 +265,12 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 
 - Repaired the inline JavaScript comment that swallowed the `uKill`, `uDigits` and `uTake` uniform assignments. Improved mode reduces the far-sign prefilter multiplier from `1 + bbFar` to `1 + 0.75 × bbFar`; ticker stabilization keeps its prior threshold. Existing artwork, light spill, bloom and LED behavior remain.
 - `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted; WebGL compilation and appearance remain unverified.
+- Commit: `8752fa3` (pushed to `main`).
+
+### G14 — Times Square light and color tuning
+
+- Improved mode applies the specified midday, sunset and night post values to the Times Square profile used by the full city. The original sun, sky, environment, fog, light pools, tone vectors and downtown profile remain. At full night rain, bloom is 0.322 and its threshold is 1.575 through the existing weather blend.
+- Explicit URL post overrides still take priority. A static preset comparison confirmed improved Times Square, baseline Times Square and downtown remain separate. `pnpm build`, `node --check`, and `git diff --check`: passed. Browser, visual, gameplay and FPS tests omitted; appearance and shader compilation remain unverified.
 
 ## Missions restored
 

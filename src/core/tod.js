@@ -28,7 +28,7 @@ function playSettingClick(G) {
 export function makeTod(G) {
   const subs = [];
   // (the table, with this level's own looks merged in, src/data/tod.js; a level may borrow another's: the city has Times Square's)
-  const TOD = todFor(G.level?.todLevel || G.level?.id, G.level?.terminalJunction && G.params.sky === 'overcast') || TOD_TABLE;
+  const TOD = todFor(G.level?.todLevel || G.level?.id, G.level?.terminalJunction && G.params.sky === 'overcast', G.improvedGraphics) || TOD_TABLE;
   // a level may name its own default hour and cycle order (level.tod); downtown uses the table's
   // (an alias in a level's order, such as the retired 'dusk', is dropped from the cycle)
   const lt = G.level?.tod || {}, order = (lt.order || TOD_ORDER).filter((n) => TOD[n] && !TOD_ALIAS[n]);

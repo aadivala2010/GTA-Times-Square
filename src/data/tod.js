@@ -158,7 +158,13 @@ export const TOD_LEVEL = {
     },
   },
 };
-export function todFor(levelId, overcastDay = false) {
+const TIMES_SQUARE_IGFX_POST = {
+  midday: { exposure: 1.30, bloom: 0.13, bloomThresh: 2.45, vignette: 0.14, black: 0.0006, pivot: 0.40, contrast: 1.12, sat: 1.07, white: 1.02, shoulder: 0.48 },
+  sunset: { exposure: 1.13, bloom: 0.25, bloomThresh: 1.70, vignette: 0.20, black: 0.0008, contrast: 1.11, sat: 1.09, white: 1.04, shoulder: 0.50 },
+  night: { exposure: 1.06, bloom: 0.28, bloomThresh: 1.75, vignette: 0.22, black: 0.00045, contrast: 1.12, sat: 1.12, white: 1.06, shoulder: 0.58 },
+};
+
+export function todFor(levelId, overcastDay = false, improved = false) {
   const over = TOD_LEVEL[levelId] || {};
   const out = {};
   for (const name in TOD) {
@@ -166,6 +172,10 @@ export function todFor(levelId, overcastDay = false) {
     const base = TOD[name], o = over[name]; if (!o) { out[name] = base; continue; }
     const p = { ...base, ...o };
     for (const k of ['sky', 'sun', 'fog', 'post', 'lights', 'glow']) if (o[k]) p[k] = { ...base[k], ...o[k] };
+    if (improved && levelId === 'times_square' && TIMES_SQUARE_IGFX_POST[name]) {
+      p.post = { ...p.post, ...TIMES_SQUARE_IGFX_POST[name] };
+      if (name === 'night') p.rainLook = { ...p.rainLook, bloom: 1.15, bloomThresh: 0.90 };
+    }
     if (o.sun && o.sun.dir) p.sun = { ...o.sun };
     if (o.lights) p.lights = { ...o.lights };
     if (o.sun && o.sun.dir) { delete p.sun.azimuth; delete p.sun.minElevation; delete p.sun.maxElevation; } else if (o.sun && o.sun.azimuth !== undefined) delete p.sun.dir;

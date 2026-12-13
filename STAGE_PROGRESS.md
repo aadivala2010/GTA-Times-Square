@@ -285,6 +285,13 @@ Measured before these changes on the user's laptop, low quality at 1920×1080, s
 - The active Kofi hero keeps his geometry, textures, skin lighting, hair, eyes and animation. Improved mode reduces skin normal strength from 1.25 to 1.15 and non-leather clothing fill from 1.12 to 1.05; leather and the baseline mode retain their previous settings.
 - Blender-built `pedN` materials alone use 0.83 roughness, 0.12 specular multiplier and 0.62 direct-light saturation. The far crowd, props, first-person arms, procedural fallbacks and other characters retain the retro defaults. Material and geometry caches and all distance limits are unchanged.
 - `pnpm build`, `node --check`, `git diff --check`, and static material assertions passed. Browser, visual, gameplay and FPS tests omitted at the user's request; the remaining low-poly pedestrian geometry is a separate asset-production limitation.
+- Commit: `6b6e62d` (pushed to `main`).
+
+### G17 — Existing foliage depth
+
+- Improved mode adds restrained height and warm/cool variation to the existing tree foliage vertex colors, preserving the crown AO, late-autumn palette, geometry and random sequence. No leaf cards, branches, textures, material variants or draw calls were added.
+- Benches, bins, planters, poles, cabinets and bollards mostly use shared uncolored materials; cabinet and bin surfaces already use atlas grime near their bases. Adding per-vertex color to those batches would increase geometry memory, so their existing grounding remains. This is a remaining visual limitation.
+- `pnpm build`, `node --check`, `git diff --check`, and deterministic tree geometry/tint checks passed. Browser, visual, gameplay and FPS tests omitted at the user's request.
 
 ## Missions restored
 

@@ -75,7 +75,14 @@ export function makeTree(rng, foliage, opts = {}) {
       v.fromBufferAttribute(pos, i).sub(c0); const d = v.length() / R;
       v.y += R * 0.25; v.normalize(); nor.setXYZ(i, v.x, v.y, v.z);
       const t = Math.min(1, Math.max(0, (d - 0.35) / 0.75)), ao = 0.16 + 0.84 * t * t * (3 - 2 * t);
-      col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = ao;
+      if (opts.improved) {
+        const height = THREE.MathUtils.clamp((pos.getY(i) - c0.y + R) / (2 * R), 0, 1);
+        const light = 0.94 + 0.10 * height;
+        const warmth = 0.03 * Math.sin(pos.getX(i) * 4.7 + pos.getY(i) * 2.3 + pos.getZ(i) * 3.1);
+        col[i * 3] = ao * light * (1 + warmth);
+        col[i * 3 + 1] = ao * light;
+        col[i * 3 + 2] = ao * light * (1 - warmth);
+      } else col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = ao;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     top = Math.max(top, c.p.y + size * tmp.y);

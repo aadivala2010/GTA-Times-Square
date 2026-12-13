@@ -27,7 +27,7 @@ export async function makeContext(G) {
 
   const cache = new Map();
   const cached = (key, fn) => { let p = cache.get(key); if (!p) { p = fn(); cache.set(key, p); } return p; };
-  const trees = []; for (let i = 0; i < 4; i++) trees.push(makeTree(rng.fork('tree' + i), foliage));
+  const trees = []; for (let i = 0; i < 4; i++) trees.push(makeTree(rng.fork('tree' + i), foliage, { improved: G.improvedGraphics }));
 
   const ctx = {
     G, rng, group, atlas, foliage, batch, F, A, C, K, models, trees, cached, PartsClass: Parts, treeBlock: [],
